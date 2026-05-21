@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consulta de Aula — NMS UAS</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --verde: #00C48C;
+    --verde-oscuro: #009B6E;
+    --azul: #003087;
+    --gris: #F4F6F9;
+    --texto: #0A0E1A;
+    --sombra: 0 8px 40px rgba(0,0,0,0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--azul);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Fondo decorativo */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -50%;
+    right: -20%;
+    width: 700px;
+    height: 700px;
+    background: radial-gradient(circle, rgba(0,196,140,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -30%;
+    left: -20%;
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, rgba(0,48,135,0.5) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 24px;
+    padding: 48px 40px 40px;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: var(--sombra);
+    position: relative;
+    z-index: 1;
+  }
+
+  .logo-area {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  .logo-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 72px;
+    background: var(--azul);
+    border-radius: 20px;
+    margin-bottom: 16px;
+  }
+
+  .logo-badge svg {
+    width: 40px;
+    height: 40px;
+    fill: #fff;
+  }
+
+  .titulo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.2rem;
+    color: var(--azul);
+    letter-spacing: 1px;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .subtitulo {
+    font-size: 0.85rem;
+    color: #888;
+    font-weight: 400;
+    letter-spacing: 0.5px;
+  }
+
+  .divider {
+    height: 3px;
+    background: linear-gradient(90deg, var(--verde), var(--azul));
+    border-radius: 2px;
+    margin: 24px 0;
+  }
+
+  label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #888;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .input-wrap {
+    position: relative;
+    margin-bottom: 16px;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    padding: 16px 48px 16px 18px;
+    font-size: 1rem;
+    font-family: 'DM Sans', sans-serif;
+    border: 2px solid #E8ECF4;
+    border-radius: 14px;
+    outline: none;
+    color: var(--texto);
+    transition: border-color 0.2s;
+    background: var(--gris);
+  }
+
+  input[type="text"]:focus {
+    border-color: var(--verde);
+    background: #fff;
+  }
+
+  .clear-btn {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #bbb;
+    font-size: 1.2rem;
+    display: none;
+    padding: 4px;
+    line-height: 1;
+  }
+
+  .buscar-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--azul);
+    color: #fff;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    letter-spacing: 2px;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    margin-top: 4px;
+  }
+
+  .buscar-btn:hover { background: #004bb5; }
+  .buscar-btn:active { transform: scale(0.98); }
+
+  /* Resultados */
+  #resultado { margin-top: 24px; }
+
+  .resultado-ok {
+    background: linear-gradient(135deg, var(--verde) 0%, #00A878 100%);
+    border-radius: 18px;
+    padding: 28px 24px;
+    color: #fff;
+    text-align: center;
+    animation: aparecer 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .resultado-ok .emoji {
+    font-size: 2.5rem;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .resultado-ok .nombre-alumno {
+    font-size: 0.8rem;
+    opacity: 0.85;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+
+  .resultado-ok .nombre-completo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 1px;
+    line-height: 1.1;
+    margin-bottom: 20px;
+  }
+
+  .aula-box {
+    background: rgba(255,255,255,0.2);
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 12px;
+    backdrop-filter: blur(4px);
+  }
+
+  .aula-label {
+    font-size: 0.72rem;
+    opacity: 0.8;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .aula-numero {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3rem;
+    line-height: 1;
+    letter-spacing: 2px;
+  }
+
+  .folio-box {
+    font-size: 0.8rem;
+    opacity: 0.75;
+  }
+
+  .resultado-error {
+    background: #FFF5F5;
+    border: 2px solid #FFD6D6;
+    border-radius: 18px;
+    padding: 24px;
+    text-align: center;
+    animation: aparecer 0.3s ease;
+  }
+
+  .resultado-error .emoji { font-size: 2rem; display: block; margin-bottom: 8px; }
+  .resultado-error p { color: #C0392B; font-size: 0.95rem; }
+  .resultado-error small { color: #999; font-size: 0.82rem; display: block; margin-top: 6px; }
+
+  /* Lista de sugerencias */
+  .sugerencias {
+    background: #fff;
+    border: 2px solid #E8ECF4;
+    border-radius: 14px;
+    margin-top: 8px;
+    overflow: hidden;
+    max-height: 220px;
+    overflow-y: auto;
+    display: none;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+  }
+
+  .sugerencia-item {
+    padding: 12px 18px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    color: var(--texto);
+    border-bottom: 1px solid #F0F3F8;
+    transition: background 0.15s;
+  }
+  .sugerencia-item:last-child { border-bottom: none; }
+  .sugerencia-item:hover { background: #F4F6F9; }
+  .sugerencia-item strong { color: var(--azul); }
+  .sugerencia-item span { color: #999; font-size: 0.8rem; }
+
+  .contador {
+    text-align: center;
+    font-size: 0.75rem;
+    color: #ccc;
+    margin-top: 24px;
+  }
+
+  @keyframes aparecer {
+    from { opacity: 0; transform: scale(0.92) translateY(10px); }
+    to   { opacity: 1; transform: scale(1)    translateY(0); }
+  }
+
+  @media (max-width: 480px) {
+    .card { padding: 36px 24px 28px; }
+    .titulo { font-size: 1.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="logo-area">
+    <div class="logo-badge">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zm-7 9.42V16l7 3.99L19 16v-3.58l-7 3.82-7-3.82z"/>
+      </svg>
+    </div>
+    <h1 class="titulo">Consulta de Aula</h1>
+    <p class="subtitulo">Prepa Augusto César Sandino · UAS · Examen de Admisión 2026</p>
+  </div>
+
+  <div class="divider"></div>
+
+  <label>Escribe tu nombre o folio UAS</label>
+  <div class="input-wrap">
+    <input type="text" id="busqueda" placeholder="Ej: García López Juan o 14231800"
+      autocomplete="off" autocorrect="off" spellcheck="false" />
+    <button class="clear-btn" id="clearBtn" onclick="limpiar()">✕</button>
+  </div>
+  <div class="sugerencias" id="sugerencias"></div>
+
+  <button class="buscar-btn" onclick="buscar()">🔍 Buscar mi aula</button>
+
+  <div id="resultado"></div>
+
+  
+</div>
+
+<script>
+const ALUMNOS = [{"folio": "14232084", "nombre": "ABITIA SALAZAR SOFIA", "aula": "AULA 01"}, {"folio": "14231795", "nombre": "ABOYTE LOPEZ DEYRA ROMINA", "aula": "AULA 01"}, {"folio": "14231825", "nombre": "ACEVES FLORES CARLOS MANUEL", "aula": "AULA 01"}, {"folio": "14232200", "nombre": "ACEVES MEDINA EUSEBIO GUADALUPE", "aula": "AULA 01"}, {"folio": "14232181", "nombre": "ACEVES RIOS SANTIAGO", "aula": "AULA 01"}, {"folio": "14231687", "nombre": "ACEVES VILLEGAS ABRIL ADRIANA", "aula": "AULA 01"}, {"folio": "14232159", "nombre": "ACOSTA CHAIDEZ JOSE ARMANDO", "aula": "AULA 01"}, {"folio": "14232082", "nombre": "ACOSTA MACHADO MARIA FERNANDA", "aula": "AULA 01"}, {"folio": "14232221", "nombre": "ACOSTA SEPULVEDA CRISTIAN DE JESUS", "aula": "AULA 01"}, {"folio": "14232556", "nombre": "ACOSTA SEPULVEDA LUIS CARLO", "aula": "AULA 01"}, {"folio": "14232484", "nombre": "ACUŃA SAINZ HEYBER ERNESTO", "aula": "AULA 01"}, {"folio": "14231967", "nombre": "AGUILAR AVALOS LAURA MARIA", "aula": "AULA 01"}, {"folio": "14231899", "nombre": "AGUILAR GARCIA ESTEBAN DAVID", "aula": "AULA 01"}, {"folio": "14231766", "nombre": "AGUILAR GUEVARA MARALY AIRLEY", "aula": "AULA 01"}, {"folio": "14232045", "nombre": "AGUIRRE MORENO HELEN PATRICIA", "aula": "AULA 01"}, {"folio": "14232367", "nombre": "AHUMADA RAMOS FERNANDA", "aula": "AULA 01"}, {"folio": "14232234", "nombre": "AHUMADA VERDUGO MILDRED LIZZETTE", "aula": "AULA 01"}, {"folio": "14231986", "nombre": "AISPURO ESCOBAR JAQUELINE", "aula": "AULA 01"}, {"folio": "14231727", "nombre": "AISPURO ESPINOZA RUBEN FERNANDO", "aula": "AULA 01"}, {"folio": "14231705", "nombre": "AISPURO FIERRO ADRIAN RICARDO", "aula": "AULA 01"}, {"folio": "14232081", "nombre": "AISPURO JACOBO ERIKA BERENICE", "aula": "AULA 01"}, {"folio": "14231819", "nombre": "AISPURO MARTINEZ JOSE LUIS", "aula": "AULA 01"}, {"folio": "14231955", "nombre": "AISPURO MORENO JOSE ALBERTO", "aula": "AULA 01"}, {"folio": "14232052", "nombre": "ALARCON VERDIN JACIEL ALBERTO", "aula": "AULA 01"}, {"folio": "14231861", "nombre": "ALDACO VALDEZ NICOLE ABIGAIL", "aula": "AULA 01"}, {"folio": "14232271", "nombre": "ALDANA AISPURO MADELINE IDALY", "aula": "AULA 01"}, {"folio": "14231865", "nombre": "ALDANA SANCHEZ LUIS ERNESTO", "aula": "AULA 01"}, {"folio": "14231811", "nombre": "ALFARO GOMEZ ABRIL LIZETH", "aula": "AULA 01"}, {"folio": "14232285", "nombre": "ALFARO MEDINA SOFIA LETICIA", "aula": "AULA 01"}, {"folio": "14231845", "nombre": "ALIAGA GARCIA RAUL SANTIAGO", "aula": "AULA 01"}, {"folio": "14231975", "nombre": "ALMANZA CONTRERAS ANA PAOLA", "aula": "AULA 01"}, {"folio": "14231649", "nombre": "ALMENDRA OLIVAS XIMENA ALEXANDRA", "aula": "AULA 01"}, {"folio": "14232497", "nombre": "ALMODOVAR ALMODOVAR KEVIN JASIEL", "aula": "AULA 01"}, {"folio": "14232293", "nombre": "ALMODOVAR ARAUJO ANGELA IRACEL", "aula": "AULA 01"}, {"folio": "14231990", "nombre": "ALONSO ANGULO MARALY LIZBETH", "aula": "AULA 01"}, {"folio": "14232316", "nombre": "ALVARADO GARCIA JORGE LUIS", "aula": "AULA 01"}, {"folio": "14232352", "nombre": "ALVARADO ORONA RUBEN OMAR", "aula": "AULA 01"}, {"folio": "14231960", "nombre": "ALVAREZ CAMARGO JOSE MAXIMILIANO", "aula": "AULA 01"}, {"folio": "14232260", "nombre": "ALVAREZ ROY BRIANNA SOPHIA", "aula": "AULA 01"}, {"folio": "14232527", "nombre": "ALVAREZ VIZCARRA HAIMY MARIANA", "aula": "AULA 01"}, {"folio": "14232137", "nombre": "AMARILLAS SALAZAR DILAN ALFONSO", "aula": "AULA 01"}, {"folio": "14232188", "nombre": "ANDALON LOPEZ ABRAHAM", "aula": "AULA 01"}, {"folio": "14231943", "nombre": "ANDRADE PEREZ ANDREA ELIZABETH", "aula": "AULA 01"}, {"folio": "14231686", "nombre": "ANGULO AGUILAR JUAN GUILLERMO", "aula": "AULA 01"}, {"folio": "14232124", "nombre": "ANGULO CASTILLO ILITHIA VALENTINA", "aula": "AULA 01"}, {"folio": "14232296", "nombre": "ANGULO CASTRO RAUL ALEXANDER", "aula": "AULA 02"}, {"folio": "14232180", "nombre": "ANGULO LOPEZ REGINA", "aula": "AULA 02"}, {"folio": "14492083", "nombre": "ANGULO PIMENTEL ALISSON KATZUMY", "aula": "AULA 02"}, {"folio": "14232247", "nombre": "ANGULO QUIŃONEZ MAYTE", "aula": "AULA 02"}, {"folio": "14231862", "nombre": "ANISTRO PARRA INGRID YULIANA", "aula": "AULA 02"}, {"folio": "14232475", "nombre": "ANTE HERNANDEZ MILAGROS BETSABE", "aula": "AULA 02"}, {"folio": "14232014", "nombre": "ARAGON ZURITA SANYARA GERALDINE", "aula": "AULA 02"}, {"folio": "14231681", "nombre": "ARAMBURO FELIX LIA MADAI", "aula": "AULA 02"}, {"folio": "14232010", "nombre": "ARAUJO BRETADO GAEL SALVADOR", "aula": "AULA 02"}, {"folio": "14232560", "nombre": "ARCIGA FELIX SANTIAGO ALEXANDER", "aula": "AULA 02"}, {"folio": "14232117", "nombre": "ARELLANO AZA CESAR RODRIGO", "aula": "AULA 02"}, {"folio": "14232325", "nombre": "ARELLANO SAINZ ABRAHAM ISRAEL", "aula": "AULA 02"}, {"folio": "14232148", "nombre": "ARENAS GUERRA MIA JULIETH", "aula": "AULA 02"}, {"folio": "14231759", "nombre": "ARIAS PALAZUELOS LUIS ALFREDO", "aula": "AULA 02"}, {"folio": "14232320", "nombre": "ARMENDARIZ GASTELUM ESMERALDA NATHALY", "aula": "AULA 02"}, {"folio": "14231666", "nombre": "ARMENTA MACHUCA DANNA SOFIA", "aula": "AULA 02"}, {"folio": "14231831", "nombre": "ARMENTA RODRIGUEZ SAMANTHA VALENTINA", "aula": "AULA 02"}, {"folio": "14232126", "nombre": "ASTORGA OLIVAS MELODY MIHHA", "aula": "AULA 02"}, {"folio": "14232361", "nombre": "ASTORGA PARRA JOSE EDUARDO", "aula": "AULA 02"}, {"folio": "14231792", "nombre": "AVALOS TORRES EULISES NATANAEL", "aula": "AULA 02"}, {"folio": "14232466", "nombre": "AVILA CORTES ANGELA SCARLETH", "aula": "AULA 02"}, {"folio": "14232338", "nombre": "AVILA MONTOYA DANIELA ESTEFANIA", "aula": "AULA 02"}, {"folio": "14232175", "nombre": "AVILA PARRA JESUS MATEO", "aula": "AULA 02"}, {"folio": "14231950", "nombre": "AVILA VERDUGO GRETHEL PALOMA", "aula": "AULA 02"}, {"folio": "14231673", "nombre": "AYALA CASTILLO AXEL YAHIR", "aula": "AULA 02"}, {"folio": "14231806", "nombre": "AYALA FELIX JOSE ELOY", "aula": "AULA 02"}, {"folio": "14231893", "nombre": "AYALA RODRIGUEZ CRISTIAN", "aula": "AULA 02"}, {"folio": "14231739", "nombre": "AYON PIMIENTA CARLOS DARIEL", "aula": "AULA 02"}, {"folio": "14232184", "nombre": "BAEZ BEJARANO JOSE ANGEL", "aula": "AULA 02"}, {"folio": "14231662", "nombre": "BARRAGAN ROSAS ITZEL GUADALUPE", "aula": "AULA 02"}, {"folio": "14232291", "nombre": "BARRALES CHAVEZ DIEGO MARCELO", "aula": "AULA 02"}, {"folio": "14231778", "nombre": "BARRAZA AYON LUIS ANGEL", "aula": "AULA 02"}, {"folio": "14232413", "nombre": "BARRAZA CARO JESUS MANUEL", "aula": "AULA 02"}, {"folio": "14232078", "nombre": "BARRAZA DUARTE XIMENA MICHELLE", "aula": "AULA 02"}, {"folio": "14232236", "nombre": "BARRAZA GUERRA MITZI NAHOMI", "aula": "AULA 02"}, {"folio": "14231672", "nombre": "BARRAZA SANDOVAL MARIA PAULA", "aula": "AULA 02"}, {"folio": "14232121", "nombre": "BARRAZA SILVAS KIMBERLY MAYTE", "aula": "AULA 02"}, {"folio": "14231775", "nombre": "BARRERAS ROJAS IORI", "aula": "AULA 02"}, {"folio": "14231648", "nombre": "BARRON GONZALEZ ARIANDA NAHOMI", "aula": "AULA 02"}, {"folio": "14231937", "nombre": "BASTIDAS ASTORGA IKER ALEXANDER", "aula": "AULA 02"}, {"folio": "14232251", "nombre": "BASTIDAS BARRAZA MANUEL ROLANDO", "aula": "AULA 02"}, {"folio": "14231653", "nombre": "BAUTISTA LOPEZ CARLOS ESAU", "aula": "AULA 02"}, {"folio": "14231969", "nombre": "BELTRAN ALVAREZ HUMBERTO", "aula": "AULA 02"}, {"folio": "14231691", "nombre": "BELTRAN ALVAREZ ROBERTO", "aula": "AULA 02"}, {"folio": "14231864", "nombre": "BELTRAN BARRAZA MARTHA VIVIANA", "aula": "AULA 02"}, {"folio": "14232358", "nombre": "BELTRAN CANO KIRIAM DAYANNA", "aula": "AULA 03"}, {"folio": "14232021", "nombre": "BELTRAN CASTRO FERNANDA YASMIN", "aula": "AULA 03"}, {"folio": "14231667", "nombre": "BELTRAN FLORES MONTSERRAT", "aula": "AULA 03"}, {"folio": "14231782", "nombre": "BELTRAN FRAGOZO SANTIAGO EMMANUEL", "aula": "AULA 03"}, {"folio": "14232219", "nombre": "BELTRAN LOPEZ CARLOS URIEL", "aula": "AULA 03"}, {"folio": "14232340", "nombre": "BELTRAN LOPEZ WILLIAM YAHEL", "aula": "AULA 03"}, {"folio": "14232024", "nombre": "BELTRAN MORENO JOSE ALEXANDRO", "aula": "AULA 03"}, {"folio": "14231757", "nombre": "BELTRAN MORENO JUAN DAVID", "aula": "AULA 03"}, {"folio": "14232099", "nombre": "BELTRAN NUŃEZ MICHEL YARELY", "aula": "AULA 03"}, {"folio": "14232374", "nombre": "BELTRAN PAYAN JAVIER SEBASTIAN", "aula": "AULA 03"}, {"folio": "14231788", "nombre": "BELTRAN RAMOS JADE DANIELA", "aula": "AULA 03"}, {"folio": "14231853", "nombre": "BELTRAN ROMERO JUAN FRANCISCO", "aula": "AULA 03"}, {"folio": "14232111", "nombre": "BELTRAN SALAS CHERLYN MAYTE", "aula": "AULA 03"}, {"folio": "14231769", "nombre": "BELTRAN SAMANIEGO JESUS ALBERTO", "aula": "AULA 03"}, {"folio": "14232019", "nombre": "BELTRAN VALENZUELA MARIA JOSE", "aula": "AULA 03"}, {"folio": "14232275", "nombre": "BENITEZ GARCIA IKER ALONSO", "aula": "AULA 03"}, {"folio": "14232149", "nombre": "BERNAL LOPEZ JOSE CARLOS", "aula": "AULA 03"}, {"folio": "14231905", "nombre": "BOBADILLA PUGA NATALY", "aula": "AULA 03"}, {"folio": "14232393", "nombre": "BORBON NUŃEZ ANGEL ISAAC", "aula": "AULA 03"}, {"folio": "14232013", "nombre": "BORQUEZ ZAZUETA FERNANDO ALONSO", "aula": "AULA 03"}, {"folio": "14232504", "nombre": "BUENO DIAZ BRAYAN ISAIAS", "aula": "AULA 03"}, {"folio": "14232330", "nombre": "BUSTAMANTE TORRES PAULINA", "aula": "AULA 03"}, {"folio": "14231877", "nombre": "BUSTOS BASTIDAS GLORIA RENATA", "aula": "AULA 03"}, {"folio": "14232210", "nombre": "CABANILLAS CHAVARIN CRISTIAN GABINO", "aula": "AULA 03"}, {"folio": "14231713", "nombre": "CALDERON SAUCEDA GONZALO", "aula": "AULA 03"}, {"folio": "14232176", "nombre": "CALLEROS BARRON LEONEL ANTONIO", "aula": "AULA 03"}, {"folio": "14231721", "nombre": "CAMACHO ROCHA JORGE LUIS", "aula": "AULA 03"}, {"folio": "14231735", "nombre": "CAMACHO VALERA EDGAR ALBERTO", "aula": "AULA 03"}, {"folio": "14232424", "nombre": "CAMACHO VELAZQUEZ ERIK YAHIR", "aula": "AULA 03"}, {"folio": "14232409", "nombre": "CAMACHO VELAZQUEZ NADIA SUGEY", "aula": "AULA 03"}, {"folio": "14232428", "nombre": "CAMARGO LUNA KARLA RUBI", "aula": "AULA 03"}, {"folio": "14232441", "nombre": "CAMARGO RODRIGUEZ ANA VALENTINA", "aula": "AULA 03"}, {"folio": "14231715", "nombre": "CAMPOS BELTRAN ESMERALDA YUMILETH", "aula": "AULA 03"}, {"folio": "14231911", "nombre": "CAMPOS CHAVEZ JESUS SANTIAGO", "aula": "AULA 03"}, {"folio": "14232308", "nombre": "CARDENAS VALENCIA FERNANDA AMIDALY", "aula": "AULA 03"}, {"folio": "14231954", "nombre": "CARLOS BELTRAN FRIDA SOFIA", "aula": "AULA 03"}, {"folio": "14232199", "nombre": "CARRASCO MORENO JORGE IVAN", "aula": "AULA 03"}, {"folio": "14232048", "nombre": "CARRAZCO SANDOVAL YAMILET", "aula": "AULA 03"}, {"folio": "14231783", "nombre": "CARRILLO ARMENTA CARLA YAMILETH", "aula": "AULA 03"}, {"folio": "14231813", "nombre": "CARRILLO MARTINEZ JOHANA MONSERRAT", "aula": "AULA 03"}, {"folio": "14231786", "nombre": "CARRILLO URIAS OMERYLIN DAYANNA", "aula": "AULA 03"}, {"folio": "14232217", "nombre": "CARRILLO ZAMUDIO YOJHAN ALBERTO", "aula": "AULA 03"}, {"folio": "14231832", "nombre": "CASTAŃEDA COLLANTES DIEGO SAUL", "aula": "AULA 03"}, {"folio": "14231994", "nombre": "CASTAŃEDA MONARREZ MIA VALENTINA", "aula": "AULA 03"}, {"folio": "14232373", "nombre": "CASTRO FLORES OSCAR JOSE", "aula": "AULA 03"}, {"folio": "14232185", "nombre": "CASTRO LOPEZ NAHOMI JACQUELINE", "aula": "AULA 04"}, {"folio": "14231988", "nombre": "CASTRO MEJIA XIMENA GUADALUPE", "aula": "AULA 04"}, {"folio": "14231885", "nombre": "CATZIN SOTO MARIA MONTSERRAT", "aula": "AULA 04"}, {"folio": "14231716", "nombre": "CAZARES HERMOSILLO ETHAN DANIEL", "aula": "AULA 04"}, {"folio": "14232255", "nombre": "CAZARES RIVERA KIMBERLY DANIELA", "aula": "AULA 04"}, {"folio": "14231767", "nombre": "CAZARES TAMAYO DANIA SCARLETT", "aula": "AULA 04"}, {"folio": "14232196", "nombre": "CAZARES VIDAŃA DIANA GRISSEL", "aula": "AULA 04"}, {"folio": "14232454", "nombre": "CAZAREZ GUTIERREZ JENNIFER GUADALUPE", "aula": "AULA 04"}, {"folio": "14232194", "nombre": "CEBREROS GARCIA CRISCHNA NICOL", "aula": "AULA 04"}, {"folio": "14231907", "nombre": "CECEŃA GASTELUM LUIS DANIEL", "aula": "AULA 04"}, {"folio": "14231936", "nombre": "CELIS ESPINOZA AARON", "aula": "AULA 04"}, {"folio": "14232395", "nombre": "CEPEDA SANDOVAL DANIEL ALEJANDRO", "aula": "AULA 04"}, {"folio": "14492106", "nombre": "CERON SAA SHARIT SAKAE", "aula": "AULA 04"}, {"folio": "14231972", "nombre": "CHAIDEZ MARTINEZ CAMILA LIZZETTE", "aula": "AULA 04"}, {"folio": "14231701", "nombre": "CHAIDEZ QUINTERO FERNANDA NICOLE", "aula": "AULA 04"}, {"folio": "14231708", "nombre": "CHAIREZ URIARTE GIOVANNI MAXIMILIANO", "aula": "AULA 04"}, {"folio": "14231880", "nombre": "CHAVEZ ESPINOZA GAEL EMILIANO", "aula": "AULA 04"}, {"folio": "14231928", "nombre": "COLADO CARDENAS SUZAN XIMENA", "aula": "AULA 04"}, {"folio": "14232493", "nombre": "CONTRERAS CHAVEZ ALLISSON ODILEA", "aula": "AULA 04"}, {"folio": "14231679", "nombre": "CORDOBA ESTRADA MARCO", "aula": "AULA 04"}, {"folio": "14232060", "nombre": "CORONA ZAZUETA ALISON EDITH", "aula": "AULA 04"}, {"folio": "14232090", "nombre": "CORONEL BAEZ LUXCELDY JOSSELIN", "aula": "AULA 04"}, {"folio": "14232073", "nombre": "CORONEL BORBOA JAIME DE JESUS", "aula": "AULA 04"}, {"folio": "14232471", "nombre": "CORRAL SALAZAR FRANCISCO GABRIEL", "aula": "AULA 04"}, {"folio": "14232074", "nombre": "CORREA TIRADO GAEL ALAHIDIT", "aula": "AULA 04"}, {"folio": "14231837", "nombre": "CORTEZ GONZALEZ JOSUE", "aula": "AULA 04"}, {"folio": "14232141", "nombre": "CORTEZ GONZALEZ RAQUEL ITZEL", "aula": "AULA 04"}, {"folio": "14231670", "nombre": "CORVERA CASTRO ALLISON GERALDY", "aula": "AULA 04"}, {"folio": "14231758", "nombre": "COSAIN ALVARADO NICOL ESTEFANIA", "aula": "AULA 04"}, {"folio": "14231642", "nombre": "COTA GAXIOLA ARLETH MICHELLE", "aula": "AULA 04"}, {"folio": "14231652", "nombre": "COTA GUERRERO LUNA ERHU", "aula": "AULA 04"}, {"folio": "14231970", "nombre": "COTA LEON MELANY MONSERRAT", "aula": "AULA 04"}, {"folio": "14232139", "nombre": "CRISTERNA SOLIS CAMILA ITZAE", "aula": "AULA 04"}, {"folio": "14232292", "nombre": "CRUZ GOMEZ MILITZY ALEJANDRA", "aula": "AULA 04"}, {"folio": "14232088", "nombre": "CRUZ MENDEZ AXEL ABEL", "aula": "AULA 04"}, {"folio": "14232341", "nombre": "CUEN ALDACO LUIS CARLOS", "aula": "AULA 04"}, {"folio": "14232068", "nombre": "DE LA TORRE ROCHA JOSE ALFREDO", "aula": "AULA 04"}, {"folio": "14231917", "nombre": "DELGADO FELIX LUIS PAULO", "aula": "AULA 04"}, {"folio": "14232116", "nombre": "DIARTE SANCHEZ EMILIANO", "aula": "AULA 04"}, {"folio": "14232576", "nombre": "DIAZ ALONSO XIMENA YAMILETH", "aula": "AULA 04"}, {"folio": "14232097", "nombre": "DIAZ CALDERON MONSERRAT", "aula": "AULA 04"}, {"folio": "14232502", "nombre": "DIAZ GAXIOLA MANUEL", "aula": "AULA 04"}, {"folio": "14232047", "nombre": "DIAZ HERNANDEZ GRECIA GIOVANNA", "aula": "AULA 04"}, {"folio": "14232529", "nombre": "DIAZ MORENO DIEGO SAID DE JESUS", "aula": "AULA 04"}, {"folio": "14232310", "nombre": "DIAZ RAMIREZ MANUEL ALFREDO", "aula": "AULA 04"}, {"folio": "14231751", "nombre": "DIAZ SAAVEDRA DIEGO SAID", "aula": "AULA 05"}, {"folio": "14231645", "nombre": "DIAZ VALLADARES RODRIGO", "aula": "AULA 05"}, {"folio": "14232002", "nombre": "DOMINGUEZ CARDENAS ANA ROSA", "aula": "AULA 05"}, {"folio": "14231997", "nombre": "DOMINGUEZ MANCILLAS HELIANY YUKEIRI", "aula": "AULA 05"}, {"folio": "14232408", "nombre": "DUARTE MANRIQUEZ JUAN ALEXANDER", "aula": "AULA 05"}, {"folio": "14232040", "nombre": "DUARTE ORTIZ EMILIANO", "aula": "AULA 05"}, {"folio": "14232281", "nombre": "DUARTE ROJO JOSE MANUEL", "aula": "AULA 05"}, {"folio": "14231728", "nombre": "DURAZO SOTO ROXANA JETHSAMANY", "aula": "AULA 05"}, {"folio": "14231919", "nombre": "ECHEVARRIA BARRAZA ANDREW MAXIMILIANO", "aula": "AULA 05"}, {"folio": "14232160", "nombre": "ENRIQUEZ CONTRERAS LUIS SANTIAGO", "aula": "AULA 05"}, {"folio": "14232005", "nombre": "ESCALANTE URETA DAVID RAFAEL", "aula": "AULA 05"}, {"folio": "14232429", "nombre": "ESCAMILLA HERNANDEZ JESUS ALEJANDRO", "aula": "AULA 05"}, {"folio": "14232134", "nombre": "ESCATEL URIBE JOSELINE GUADALUPE", "aula": "AULA 05"}, {"folio": "14231697", "nombre": "ESPARZA ALTAMIRANO EDGAR SANTIAGO", "aula": "AULA 05"}, {"folio": "14231946", "nombre": "ESPINOZA ARMENTA KAMILA ARACELY", "aula": "AULA 05"}, {"folio": "14231809", "nombre": "ESPINOZA MEZA CARLOS ALBERTO", "aula": "AULA 05"}, {"folio": "14231677", "nombre": "ESPINOZA MURRIETA CELINA NICOLE", "aula": "AULA 05"}, {"folio": "14232472", "nombre": "ESPINOZA ROJAS CRISTAL YAMILETH", "aula": "AULA 05"}, {"folio": "14232079", "nombre": "ESPINOZA VAZQUEZ CHRISTIAN FERNANDO", "aula": "AULA 05"}, {"folio": "14232321", "nombre": "ESQUERRA IBARRA ESTEFANI KIABETH", "aula": "AULA 05"}, {"folio": "14232415", "nombre": "ESTRELLA ZAVALA JOSE ANTONIO", "aula": "AULA 05"}, {"folio": "14232434", "nombre": "FAJARDO BEJARANO MARIA JANETH", "aula": "AULA 05"}, {"folio": "14231684", "nombre": "FAVELA GARCIA FERNANDA SOFIA", "aula": "AULA 05"}, {"folio": "14232579", "nombre": "FELIX CRUZ BRICTANI YAQUELINE", "aula": "AULA 05"}, {"folio": "14232193", "nombre": "FELIX FELIX GADAY ISAI", "aula": "AULA 05"}, {"folio": "14231961", "nombre": "FELIX FLORES MEREDITH AILED", "aula": "AULA 05"}, {"folio": "14232543", "nombre": "FELIX JACOBO JOSELYN GUADALUPE", "aula": "AULA 05"}, {"folio": "14231941", "nombre": "FELIX ORTIZ KIMBERLI ANASOFIA", "aula": "AULA 05"}, {"folio": "14232448", "nombre": "FELIX SANCHEZ DHAYRA INES", "aula": "AULA 05"}, {"folio": "14231729", "nombre": "FELIX SARABIA FRANCISCO GIOVANNI", "aula": "AULA 05"}, {"folio": "14231747", "nombre": "FELIX VENTURA ANGEL HERACLIO", "aula": "AULA 05"}, {"folio": "14232354", "nombre": "FERNANDEZ COVARRUBIAS CESAR EFRAIN", "aula": "AULA 05"}, {"folio": "14232337", "nombre": "FERNANDEZ GARCIA ANGEL GABRIEL", "aula": "AULA 05"}, {"folio": "14231707", "nombre": "FERNANDEZ MEDINA LIDIA CAROLINA", "aula": "AULA 05"}, {"folio": "14232280", "nombre": "FERNANDEZ PEŃA JOSE MARIO", "aula": "AULA 05"}, {"folio": "14231777", "nombre": "FIGUEROA ALVARADO JORDAN ENRIQUE", "aula": "AULA 05"}, {"folio": "14231720", "nombre": "FIGUEROA CORRALES JUAN ANTONIO", "aula": "AULA 05"}, {"folio": "14232461", "nombre": "FIGUEROA LLANES IVAN ALEXANDER", "aula": "AULA 05"}, {"folio": "14232062", "nombre": "FLORES ABILA KAREN MANUELA", "aula": "AULA 05"}, {"folio": "14231983", "nombre": "FLORES ANGULO ANA CAMILA", "aula": "AULA 05"}, {"folio": "14232164", "nombre": "FLORES ARMENTA ANGELA", "aula": "AULA 05"}, {"folio": "14232036", "nombre": "FLORES CRISTIN NATHALI YAMILETH", "aula": "AULA 05"}, {"folio": "14232558", "nombre": "FLORES GARCIA AXEL DAVID", "aula": "AULA 05"}, {"folio": "14232242", "nombre": "FLORES NUŃEZ CAMILA GUADALUPE", "aula": "AULA 05"}, {"folio": "14232087", "nombre": "FLORES QUINTERO HAMBERTH ELIZABETH", "aula": "AULA 05"}, {"folio": "14232089", "nombre": "FLORES QUIŃONEZ JESUS ANTONIO", "aula": "AULA 06"}, {"folio": "14231850", "nombre": "FRANCO ROSAS JOSE TOMAS", "aula": "AULA 06"}, {"folio": "14231982", "nombre": "FRANCO URIAS EMILIANO", "aula": "AULA 06"}, {"folio": "14232577", "nombre": "FRIAS MARTINEZ ERICK SEBASTIAN", "aula": "AULA 06"}, {"folio": "14231839", "nombre": "GALINDO ALVAREZ ANGEL EDUARDO", "aula": "AULA 06"}, {"folio": "14231647", "nombre": "GALLARDO JUAREZ SOFIA", "aula": "AULA 06"}, {"folio": "14231709", "nombre": "GALLARDO VELAZQUEZ IRENE CAMILA", "aula": "AULA 06"}, {"folio": "14232332", "nombre": "GALLEGOS VELAZQUEZ EVELYN ZAHORY", "aula": "AULA 06"}, {"folio": "14232419", "nombre": "GAMEZ MADRID KIMBERLY AMAIRANY", "aula": "AULA 06"}, {"folio": "14231838", "nombre": "GAMEZ RAMIREZ IVAN ALEXANDER", "aula": "AULA 06"}, {"folio": "14232549", "nombre": "GARCIA ACOSTA YOSSELIN ALICIA", "aula": "AULA 06"}, {"folio": "14232071", "nombre": "GARCIA BELTRAN GRASLIE YUKIE", "aula": "AULA 06"}, {"folio": "14232123", "nombre": "GARCIA CARRILLO JARED GUADALUPE", "aula": "AULA 06"}, {"folio": "14232303", "nombre": "GARCIA DELGADO ANA CAROLINA", "aula": "AULA 06"}, {"folio": "14231926", "nombre": "GARCIA FELIX RAUL ALESSANDRO", "aula": "AULA 06"}, {"folio": "14232350", "nombre": "GARCIA GASTELUM MITZY AMAYRANI", "aula": "AULA 06"}, {"folio": "14232172", "nombre": "GARCIA JAVALERA JESUS ALEJANDRO", "aula": "AULA 06"}, {"folio": "14231801", "nombre": "GARCIA LARES TADEO ABIMAEL", "aula": "AULA 06"}, {"folio": "14232531", "nombre": "GARCIA OLIVAS MARIA JOSE", "aula": "AULA 06"}, {"folio": "14232423", "nombre": "GARCIA RUIZ SHELCEA JOCELYN", "aula": "AULA 06"}, {"folio": "14231891", "nombre": "GARCIA SALAZAR DIEGO EMANUEL", "aula": "AULA 06"}, {"folio": "14232511", "nombre": "GARCIA SILVA ANGEL EMILIANO", "aula": "AULA 06"}, {"folio": "14231682", "nombre": "GARCIA VAZQUEZ JESUS ANGEL", "aula": "AULA 06"}, {"folio": "14231992", "nombre": "GARCIA VAZQUEZ MARIA JOSE", "aula": "AULA 06"}, {"folio": "14231650", "nombre": "GARCIA YAŃEZ DAVID", "aula": "AULA 06"}, {"folio": "14231657", "nombre": "GARNICA ROSALES FERNANDO", "aula": "AULA 06"}, {"folio": "14232226", "nombre": "GASTELUM ARCE CELIDA GERALDINE", "aula": "AULA 06"}, {"folio": "14232469", "nombre": "GASTELUM ARREDONDO JILLIAN TERESA", "aula": "AULA 06"}, {"folio": "14232129", "nombre": "GASTELUM BAEZ LESLIE JULIETH", "aula": "AULA 06"}, {"folio": "14231951", "nombre": "GASTELUM GARCIA KATHIA YUSSELI", "aula": "AULA 06"}, {"folio": "14232231", "nombre": "GASTELUM LLANES LEHISLY NICOL", "aula": "AULA 06"}, {"folio": "14231828", "nombre": "GASTELUM MARQUEZ ALEXIS RAFAEL", "aula": "AULA 06"}, {"folio": "14231814", "nombre": "GASTELUM SANCHEZ VANIA BETSABE", "aula": "AULA 06"}, {"folio": "14231996", "nombre": "GAXIOLA RODRIGUEZ ALAN", "aula": "AULA 06"}, {"folio": "14232153", "nombre": "GAYTAN GONZALEZ JUANPABLO", "aula": "AULA 06"}, {"folio": "14231968", "nombre": "GIL RUBIO PERLA SARAHI", "aula": "AULA 06"}, {"folio": "14232229", "nombre": "GIRON CARDENAS ASIDTH", "aula": "AULA 06"}, {"folio": "14231952", "nombre": "GODOY FELIX MARK HENRRY TADEO", "aula": "AULA 06"}, {"folio": "14231717", "nombre": "GOMEZ BAEZ MAXIMO", "aula": "AULA 06"}, {"folio": "14232331", "nombre": "GOMEZ LUNA HECTOR SEBASTIAN", "aula": "AULA 06"}, {"folio": "14232327", "nombre": "GOMEZ MORGA ANA SARAHI", "aula": "AULA 06"}, {"folio": "14232287", "nombre": "GOMEZ TAIZAN JESUS DANIEL", "aula": "AULA 06"}, {"folio": "14232241", "nombre": "GONZALEZ AMAYA YUCELI GUADALUPE", "aula": "AULA 06"}, {"folio": "14231987", "nombre": "GONZALEZ GASTELUM FRANCISCO ARMANDO", "aula": "AULA 06"}, {"folio": "14232158", "nombre": "GONZALEZ LIZARRAGA JUAN CARLOS", "aula": "AULA 06"}, {"folio": "14231718", "nombre": "GONZALEZ OLAZABAL MAYKA ANGELICA", "aula": "AULA 07"}, {"folio": "14232355", "nombre": "GONZALEZ ROCHIN DIEGO ALEJANDRO", "aula": "AULA 07"}, {"folio": "14232076", "nombre": "GONZALEZ SAUCEDA HATSUE XIMENA", "aula": "AULA 07"}, {"folio": "14232392", "nombre": "GONZALEZ URREA JOSE EMILIANO", "aula": "AULA 07"}, {"folio": "14231660", "nombre": "GRANADINO AGUILAR VICTOR MANUEL", "aula": "AULA 07"}, {"folio": "14232356", "nombre": "GUERRERO CAMACHO YUKIER GETZEMANY", "aula": "AULA 07"}, {"folio": "14232268", "nombre": "GUERRERO MARTINEZ DEVY PAOLA", "aula": "AULA 07"}, {"folio": "14231698", "nombre": "GUERRERO ZARABIA KEVIN ALBERTO", "aula": "AULA 07"}, {"folio": "14232317", "nombre": "GUTIERREZ BURGOS MARIA LUISA", "aula": "AULA 07"}, {"folio": "14231938", "nombre": "GUTIERREZ LOPEZ DAYANA YATZIMIRY", "aula": "AULA 07"}, {"folio": "14232555", "nombre": "GUTIERREZ MENDEZ LUZ VICTORIA", "aula": "AULA 07"}, {"folio": "14231869", "nombre": "GUTIERREZ SANCHEZ MAYRA ALEJANDRA", "aula": "AULA 07"}, {"folio": "14232500", "nombre": "GUZMAN BELTRAN ULISES", "aula": "AULA 07"}, {"folio": "14232035", "nombre": "HERAS QUINTERO MIGUEL FELIX", "aula": "AULA 07"}, {"folio": "14231706", "nombre": "HERNANDEZ ACOSTA REGINA ALEJANDRA", "aula": "AULA 07"}, {"folio": "14232323", "nombre": "HERNANDEZ ALVAREZ MARIANA LETICIA", "aula": "AULA 07"}, {"folio": "14232098", "nombre": "HERNANDEZ ARELLANO MICHELLE GUADALUPE", "aula": "AULA 07"}, {"folio": "14232151", "nombre": "HERNANDEZ CALDERON YUREIKA ALEJANDRA", "aula": "AULA 07"}, {"folio": "14232006", "nombre": "HERNANDEZ CARRION BIANCA GERALDINE", "aula": "AULA 07"}, {"folio": "14231979", "nombre": "HERNANDEZ CARVAJAL LEONARDO", "aula": "AULA 07"}, {"folio": "14231923", "nombre": "HERNANDEZ CASTRO MARIA LORETH", "aula": "AULA 07"}, {"folio": "14232297", "nombre": "HERNANDEZ DE LA ROSA SANTIAGO", "aula": "AULA 07"}, {"folio": "14232315", "nombre": "HERNANDEZ ECHAVE NAZLI PAULETH", "aula": "AULA 07"}, {"folio": "14231913", "nombre": "HERNANDEZ ESPINOZA LEONEL EDUARDO", "aula": "AULA 07"}, {"folio": "14232103", "nombre": "HERNANDEZ LOPEZ ALLISSON KALEY", "aula": "AULA 07"}, {"folio": "14232371", "nombre": "HERNANDEZ OSUNA HEYTANN MIGUEL", "aula": "AULA 07"}, {"folio": "14232552", "nombre": "HERNANDEZ RAMOS IKER GERARDO", "aula": "AULA 07"}, {"folio": "14231910", "nombre": "HERNANDEZ RIVERA DYLAN AARON", "aula": "AULA 07"}, {"folio": "14232386", "nombre": "HERNANDEZ SOTO CARIME GUADALUPE", "aula": "AULA 07"}, {"folio": "14232387", "nombre": "HERRERA CAZAREZ MARCIO YAEL", "aula": "AULA 07"}, {"folio": "14231690", "nombre": "HERRERA CRISTERNA ROMINA", "aula": "AULA 07"}, {"folio": "14232135", "nombre": "HERRERA LOPEZ KEYLA NAHOMY", "aula": "AULA 07"}, {"folio": "14231933", "nombre": "HERRERA PEREZ WENDY LIZBETH", "aula": "AULA 07"}, {"folio": "14231985", "nombre": "HERRERA SANCHEZ JOEL ALEXANDER", "aula": "AULA 07"}, {"folio": "14232269", "nombre": "HIGUERA CORONEL MIGUEL ALONSO", "aula": "AULA 07"}, {"folio": "14231671", "nombre": "HIGUERA SEPULVEDA FABIO ABYSAID", "aula": "AULA 07"}, {"folio": "14231790", "nombre": "HUERTA TIRADO HELEN JOCELIN", "aula": "AULA 07"}, {"folio": "14232456", "nombre": "IBARRA ACOSTA JESUS ALEXANDER", "aula": "AULA 07"}, {"folio": "14231867", "nombre": "IBARRA CEBREROS EVELYN GEORGINA", "aula": "AULA 07"}, {"folio": "14231808", "nombre": "IBARRA GAMEZ JORGE DANIEL", "aula": "AULA 07"}, {"folio": "14231886", "nombre": "IBARRA GONZALEZ RENATA VIANEY", "aula": "AULA 07"}, {"folio": "14231856", "nombre": "IBARRA VEGA SERGIO EFREN", "aula": "AULA 07"}, {"folio": "14232248", "nombre": "INZUNZA ARIAS DULCE MARIA", "aula": "AULA 07"}, {"folio": "14232329", "nombre": "INZUNZA CEYCA DARLYN YOSHIMARA", "aula": "AULA 07"}, {"folio": "14232239", "nombre": "INZUNZA OJEDA JENNIFER YANALI", "aula": "AULA 07"}, {"folio": "14232266", "nombre": "IRIBE MARTINEZ DIEGO ALBERTO", "aula": "AULA 08"}, {"folio": "14232063", "nombre": "ISLAS CEBREROS JESUS GERARDO", "aula": "AULA 08"}, {"folio": "14232096", "nombre": "JACOBO LOPEZ VICTORIA", "aula": "AULA 08"}, {"folio": "14232032", "nombre": "JACQUEZ CERVANTES ANGELA", "aula": "AULA 08"}, {"folio": "14232110", "nombre": "JAIME GUERRERO JESUS ERNESTO", "aula": "AULA 08"}, {"folio": "14231908", "nombre": "JARAS GONZALEZ AGATA RENATA", "aula": "AULA 08"}, {"folio": "14231993", "nombre": "JIMENEZ ARREDONDO STEPHANIE YAMILETH", "aula": "AULA 08"}, {"folio": "14232451", "nombre": "JIMENEZ LOZANO IRVING FRANCISCO", "aula": "AULA 08"}, {"folio": "14232289", "nombre": "JIMENEZ PARRA CARLOS LUIS", "aula": "AULA 08"}, {"folio": "14231981", "nombre": "JUAREZ ZAMORA MARIA JOSE", "aula": "AULA 08"}, {"folio": "14231965", "nombre": "JUAREZ ZAMORA SOFIA GABRIELA", "aula": "AULA 08"}, {"folio": "14232570", "nombre": "LAGARDA ALARCON SAUL", "aula": "AULA 08"}, {"folio": "14232178", "nombre": "LANDEROS AISPURO JESUS GUADALUPE", "aula": "AULA 08"}, {"folio": "14232046", "nombre": "LARA CARRASCO ALEXANDRA GUADALUPE", "aula": "AULA 08"}, {"folio": "14232294", "nombre": "LARES PONCE MONICA LIZETH", "aula": "AULA 08"}, {"folio": "14232243", "nombre": "LASOS NORIEGA ARIANA YAMILETH", "aula": "AULA 08"}, {"folio": "14231909", "nombre": "LEAL LOPEZ JESUS LEINAD", "aula": "AULA 08"}, {"folio": "14232270", "nombre": "LECHUGA ZEPEDA KEVIN YUREM", "aula": "AULA 08"}, {"folio": "14232044", "nombre": "LEON CASTAŃEDA CARLOS FABIAN", "aula": "AULA 08"}, {"folio": "14232346", "nombre": "LEON DIAZ OSCAR DANIEL", "aula": "AULA 08"}, {"folio": "14232389", "nombre": "LEON FIERRO GADIEL ALEXANDER", "aula": "AULA 08"}, {"folio": "14232213", "nombre": "LEON GARCIA KEVIN JAVIER", "aula": "AULA 08"}, {"folio": "14232519", "nombre": "LEON LOPEZ NATALIA SARAY", "aula": "AULA 08"}, {"folio": "14232551", "nombre": "LEON POMPA GERALDINE ALIZE", "aula": "AULA 08"}, {"folio": "14232313", "nombre": "LERMA NAJERA ANDREA NICOLE", "aula": "AULA 08"}, {"folio": "14231756", "nombre": "LEYVA ALMANZA JUAN PABLO", "aula": "AULA 08"}, {"folio": "14231995", "nombre": "LEYVA BELTRAN CHARBEL DE JESUS", "aula": "AULA 08"}, {"folio": "14231730", "nombre": "LEYVA ESPINOZA AIXA PAULINA", "aula": "AULA 08"}, {"folio": "14231644", "nombre": "LIZARRAGA MEZA HEIMY DAYAN", "aula": "AULA 08"}, {"folio": "14232301", "nombre": "LLAMAS ARENAS MARIA JOSE", "aula": "AULA 08"}, {"folio": "14232544", "nombre": "LLAMAS MATURANO ISAAC ISRAEL", "aula": "AULA 08"}, {"folio": "14232212", "nombre": "LLAMAS SAMANIEGO MARIA MICHELLE", "aula": "AULA 08"}, {"folio": "14231879", "nombre": "LOERA LOPEZ JUAN MANUEL", "aula": "AULA 08"}, {"folio": "14231898", "nombre": "LOPEZ CARDENAS JUAN ADOLFO", "aula": "AULA 08"}, {"folio": "14232442", "nombre": "LOPEZ CASTAŃEDA MIGUEL ANGEL", "aula": "AULA 08"}, {"folio": "14231871", "nombre": "LOPEZ GARCIA BRITZIA RUBI", "aula": "AULA 08"}, {"folio": "14232156", "nombre": "LOPEZ GARCIA ERICK ALEJANDRO", "aula": "AULA 08"}, {"folio": "14232344", "nombre": "LOPEZ GARIBALDI ANGEL EDUARDO", "aula": "AULA 08"}, {"folio": "14232122", "nombre": "LOPEZ GASCA CAMILA LIZETH", "aula": "AULA 08"}, {"folio": "14232244", "nombre": "LOPEZ GONZALEZ MIGUEL ANGEL", "aula": "AULA 08"}, {"folio": "14231699", "nombre": "LOPEZ HERNANDEZ MARIAN PAULETH", "aula": "AULA 08"}, {"folio": "14232274", "nombre": "LOPEZ HERNANDEZ XIOMARA", "aula": "AULA 08"}, {"folio": "14232314", "nombre": "LOPEZ IBARRA ANA ISABELLA", "aula": "AULA 08"}, {"folio": "14232390", "nombre": "LOPEZ IBARRA IRVIN SEBASTIAN", "aula": "AULA 08"}, {"folio": "14231733", "nombre": "LOPEZ NIEBLA KARLA VALERIA", "aula": "AULA 08"}, {"folio": "14232037", "nombre": "LOPEZ PACHECO CARLOS ALBERTO", "aula": "AULA 09"}, {"folio": "14231750", "nombre": "LOPEZ PALAZUELOS ABRIL MONTSERRAT", "aula": "AULA 09"}, {"folio": "14232264", "nombre": "LOPEZ PARRA HERSON OMAR", "aula": "AULA 09"}, {"folio": "14232299", "nombre": "LOPEZ PARRA MIGUEL ANGEL", "aula": "AULA 09"}, {"folio": "14231848", "nombre": "LOPEZ RAMIREZ KARLA PAULINA", "aula": "AULA 09"}, {"folio": "14231847", "nombre": "LOPEZ SANCHEZ AXEL JESUS", "aula": "AULA 09"}, {"folio": "14231712", "nombre": "LOPEZ SORIANO JESUS ABEL", "aula": "AULA 09"}, {"folio": "14231734", "nombre": "LOPEZ SOTO ANGEL ABEL", "aula": "AULA 09"}, {"folio": "14232254", "nombre": "LOPEZ TELLEZ NICOLE JACQUELINE", "aula": "AULA 09"}, {"folio": "14232102", "nombre": "LOPEZ VALENZUELA DAINALY GUADALUPE", "aula": "AULA 09"}, {"folio": "14232277", "nombre": "LOPEZ ZAŃUDO EDVERTH ALEXANDER", "aula": "AULA 09"}, {"folio": "14232379", "nombre": "LOPEZ ZUŃIGA VICTOR ALEXANDER", "aula": "AULA 09"}, {"folio": "14232146", "nombre": "LUGO PAYAN MELANY SOFIA", "aula": "AULA 09"}, {"folio": "14232378", "nombre": "LUKE RUIZ INGRID GUADALUPE", "aula": "AULA 09"}, {"folio": "14232059", "nombre": "LUNA LOPEZ JOSE ISRAEL", "aula": "AULA 09"}, {"folio": "14232107", "nombre": "LUNA RAMOS MARCO ALEJANDRO", "aula": "AULA 09"}, {"folio": "14232020", "nombre": "LUPERCIO GOMEZ HANNA SOFIA", "aula": "AULA 09"}, {"folio": "14231798", "nombre": "MACHADO ESPINOZA INGRID ROMINA", "aula": "AULA 09"}, {"folio": "14232144", "nombre": "MACHADO TAPIA MARIELA ABIGAIL", "aula": "AULA 09"}, {"folio": "14232376", "nombre": "MADERO GARCIA DANIEL AZAHEL", "aula": "AULA 09"}, {"folio": "14232130", "nombre": "MADUEŃO LEON ANGEL KALIL", "aula": "AULA 09"}, {"folio": "14232065", "nombre": "MANJARREZ NIEBLA FRIDA GEORYETH", "aula": "AULA 09"}, {"folio": "14232085", "nombre": "MANJARREZ PEŃA ALICIA GUADALUPE", "aula": "AULA 09"}, {"folio": "14232174", "nombre": "MANJARREZ PINEDA VANESSA GUADALUPE", "aula": "AULA 09"}, {"folio": "14232430", "nombre": "MANJARREZ VARELA KRISTEL IVANNA", "aula": "AULA 09"}, {"folio": "14232232", "nombre": "MANRIQUEZ MELENDEZ AMERICA CRISTEL", "aula": "AULA 09"}, {"folio": "14231964", "nombre": "MARTINEZ BURGUEŃO MERCEDES YAMILETH", "aula": "AULA 09"}, {"folio": "14232216", "nombre": "MARTINEZ FERNANDEZ RAUL SANTIAGO", "aula": "AULA 09"}, {"folio": "14232515", "nombre": "MARTINEZ IRISSON STEPHANY GUADALUPE", "aula": "AULA 09"}, {"folio": "14232109", "nombre": "MARTINEZ JIMENEZ SERGIO GUSTAVO", "aula": "AULA 09"}, {"folio": "14231973", "nombre": "MARTINEZ LARA ANDRES JARET", "aula": "AULA 09"}, {"folio": "14232487", "nombre": "MARTINEZ MARTINEZ EDNA GERALDINE", "aula": "AULA 09"}, {"folio": "14232322", "nombre": "MARTINEZ MARTINEZ ERICK GONZALO", "aula": "AULA 09"}, {"folio": "14231689", "nombre": "MARTINEZ PIŃA JAZZMELYN", "aula": "AULA 09"}, {"folio": "14231978", "nombre": "MARTINEZ RUIZ OSCAR DAVID", "aula": "AULA 09"}, {"folio": "14232055", "nombre": "MARTINEZ RUIZ PERLA ABIGAIL", "aula": "AULA 09"}, {"folio": "14231822", "nombre": "MARTINEZ VEGA EVELYN JAZMIN", "aula": "AULA 09"}, {"folio": "14232225", "nombre": "MATUS RENTERIA YOSELIN ABRIL", "aula": "AULA 09"}, {"folio": "14232485", "nombre": "MEDINA CARDENAS HANNA KAMILA", "aula": "AULA 09"}, {"folio": "14231906", "nombre": "MEDINA CASTRO FRED EMILIANO", "aula": "AULA 09"}, {"folio": "14231764", "nombre": "MEDINA DELGADO FAUSTO TADEO", "aula": "AULA 09"}, {"folio": "14232025", "nombre": "MEDINA GARCIA ASHLI MELISSA", "aula": "AULA 09"}, {"folio": "14232004", "nombre": "MEDINA GOMEZ GABRIEL ALBERTO", "aula": "AULA 09"}, {"folio": "14231830", "nombre": "MEDINA LOBATO KARLA VANESSA", "aula": "AULA 09"}, {"folio": "14231668", "nombre": "MEDINA ONTIVEROS LUIS AXEL", "aula": "AULA 09"}, {"folio": "14231749", "nombre": "MEDINA TAPIA GENESIS MICHELLE", "aula": "AULA 10"}, {"folio": "14232359", "nombre": "MEDINA TORRECILLAS LESLIE KARINA", "aula": "AULA 10"}, {"folio": "14232171", "nombre": "MEDINA VALDEZ OMAR ALBERTO", "aula": "AULA 10"}, {"folio": "14231760", "nombre": "MEJIA ARREDONDO ALISON HERMIONE", "aula": "AULA 10"}, {"folio": "14232362", "nombre": "MELCHOR VELARDE CARLOS SANTIAGO", "aula": "AULA 10"}, {"folio": "14231883", "nombre": "MENDEZ ALBA ESMERALDA", "aula": "AULA 10"}, {"folio": "14232167", "nombre": "MENDEZ BELTRAN MIGUEL MATEO", "aula": "AULA 10"}, {"folio": "14232115", "nombre": "MENDEZ ESCOBAR OSCAR URIEL", "aula": "AULA 10"}, {"folio": "14231956", "nombre": "MENDEZ MORENO LILIA BERENICE", "aula": "AULA 10"}, {"folio": "14231780", "nombre": "MENDIVIL DELGADO CRISTIAN LIONEL", "aula": "AULA 10"}, {"folio": "14231920", "nombre": "MENDOZA ENCINEZ CESAR ARTURO", "aula": "AULA 10"}, {"folio": "14232283", "nombre": "MENDOZA NORIEGA DULCE ADALY", "aula": "AULA 10"}, {"folio": "14231656", "nombre": "MENDOZA RODRIGUEZ IKER SANTIAGO", "aula": "AULA 10"}, {"folio": "14232279", "nombre": "MENDOZA SILLAS VIVIANA GUADALUPE", "aula": "AULA 10"}, {"folio": "14232033", "nombre": "MERCADO DUARTE NATALIA", "aula": "AULA 10"}, {"folio": "14232360", "nombre": "MEZA GARCIA YANETH VALENTINA", "aula": "AULA 10"}, {"folio": "14232496", "nombre": "MEZA MEDRANO ERICK", "aula": "AULA 10"}, {"folio": "14232007", "nombre": "MEZA OBESO CHELSY SARAI", "aula": "AULA 10"}, {"folio": "14232467", "nombre": "MILLAN MEDINA MELANYE YARELY", "aula": "AULA 10"}, {"folio": "14231651", "nombre": "MILLAN ROJAS CARLOS SAID", "aula": "AULA 10"}, {"folio": "14232051", "nombre": "MILLAN VELAZQUEZ CAMILA MARLEN", "aula": "AULA 10"}, {"folio": "14232537", "nombre": "MILLAN VERDUGO MARCO EMILIO", "aula": "AULA 10"}, {"folio": "14232564", "nombre": "MIRANDA GONZALEZ DIEGO YAEL", "aula": "AULA 10"}, {"folio": "14232127", "nombre": "MOLINA GUERRERO JOSE JORGE", "aula": "AULA 10"}, {"folio": "14231914", "nombre": "MOLINA NUŃEZ DIEGO", "aula": "AULA 10"}, {"folio": "14232272", "nombre": "MONTES PIŃA THAILY DARITZY", "aula": "AULA 10"}, {"folio": "14231999", "nombre": "MORALES ARIAS SANTIAGO", "aula": "AULA 10"}, {"folio": "14232483", "nombre": "MORALES MARTINEZ KARLA GALILEA", "aula": "AULA 10"}, {"folio": "14231843", "nombre": "MORALES OCHOA MIGUEL ANGEL", "aula": "AULA 10"}, {"folio": "14232495", "nombre": "MORALES SALAZAR SEBASTIAN", "aula": "AULA 10"}, {"folio": "14232027", "nombre": "MORALES VALLES KEVIN ALEJANDRO", "aula": "AULA 10"}, {"folio": "14231892", "nombre": "MORAN LOPEZ WENDY JASIVE", "aula": "AULA 10"}, {"folio": "14232306", "nombre": "MORENO BELTRAN NAYLEA NATALY", "aula": "AULA 10"}, {"folio": "14232011", "nombre": "MORENO CERVANTES JESUS ALEJANDRO", "aula": "AULA 10"}, {"folio": "14231858", "nombre": "MORENO FELIX VICTOR ESTEBAN", "aula": "AULA 10"}, {"folio": "14231711", "nombre": "MORENO GARCIA VALENTINA", "aula": "AULA 10"}, {"folio": "14231935", "nombre": "MORENO HERNANDEZ GAEL ERNESTO", "aula": "AULA 10"}, {"folio": "14231921", "nombre": "MORENO SANCHEZ ANGELA YAMILET", "aula": "AULA 10"}, {"folio": "14232202", "nombre": "MORENO SANCHEZ CRISTOPHER LEONARDO", "aula": "AULA 10"}, {"folio": "14231887", "nombre": "MORENO VARGAS LIZETH ALEJANDRA", "aula": "AULA 10"}, {"folio": "14231971", "nombre": "MORENO VILLARREAL SOFIA GUADALUPE", "aula": "AULA 10"}, {"folio": "14232548", "nombre": "MOTA VILLA ALBERTH LORENZO", "aula": "AULA 10"}, {"folio": "14232431", "nombre": "MUNGUIA FELIX IVAN ISAAC", "aula": "AULA 10"}, {"folio": "14232161", "nombre": "MUŃIZ GARCIA NAYELI YAMILETH", "aula": "AULA 10"}, {"folio": "14231815", "nombre": "MUŃOZ HIDALGO IAN ALEJANDRO", "aula": "AULA 10"}, {"folio": "14231722", "nombre": "NAJAR GUERRERO NATHALIA", "aula": "AULA 11"}, {"folio": "14231771", "nombre": "NAVARRETE SAUCEDA XIMENA", "aula": "AULA 11"}, {"folio": "14232207", "nombre": "NAVARRO ANGEL SEBASTIAN", "aula": "AULA 11"}, {"folio": "14232518", "nombre": "NAVARRO CRUZ JUAN LUIS", "aula": "AULA 11"}, {"folio": "14232083", "nombre": "NAVARRO IRIBE JAIME ANTONIO", "aula": "AULA 11"}, {"folio": "14232459", "nombre": "NAVARRO MANGE ANGEL FRANCISCO", "aula": "AULA 11"}, {"folio": "14232187", "nombre": "NAVARRO VERDUGO REGINA ITZEL", "aula": "AULA 11"}, {"folio": "14231741", "nombre": "NEVAREZ PACHECO JESUS EDUARDO", "aula": "AULA 11"}, {"folio": "14232138", "nombre": "NORIEGA BELTRAN CESAR MANUEL", "aula": "AULA 11"}, {"folio": "14231789", "nombre": "NORIEGA DOMINGUEZ MIRIAM NOHEMI", "aula": "AULA 11"}, {"folio": "14232220", "nombre": "NORIS LOPEZ KARIME ALEJANDRA", "aula": "AULA 11"}, {"folio": "14231797", "nombre": "NUŃEZ GUERRERO AMERICA", "aula": "AULA 11"}, {"folio": "14231688", "nombre": "NUŃEZ NUŃEZ ALEXA RENATA", "aula": "AULA 11"}, {"folio": "14232165", "nombre": "NUŃEZ VILLALOBOS CARLOS MIGUEL", "aula": "AULA 11"}, {"folio": "14232003", "nombre": "OJEDA ARANDA SEBASTIAN ALEJANDRO", "aula": "AULA 11"}, {"folio": "14232256", "nombre": "OLEA CARDENAS EVELYN ZURIA", "aula": "AULA 11"}, {"folio": "14231659", "nombre": "OLIVAS NAVARRETE BALLOLETH", "aula": "AULA 11"}, {"folio": "14232162", "nombre": "OLIVAS SEGURA VALERIA", "aula": "AULA 11"}, {"folio": "14232312", "nombre": "OLIVAS VALENZUELA NOHELIA NATALY", "aula": "AULA 11"}, {"folio": "14232349", "nombre": "ORTEGA ARELLANO KARINA GUADALUPE", "aula": "AULA 11"}, {"folio": "14232288", "nombre": "ORTEGA MONTES ITZEL ALEJANDRA", "aula": "AULA 11"}, {"folio": "14231746", "nombre": "ORTEGA OJEDA ANGEL EFREN", "aula": "AULA 11"}, {"folio": "14232536", "nombre": "ORTIZ DIAZ YADIRA", "aula": "AULA 11"}, {"folio": "14232170", "nombre": "ORTIZ MARRUFO NAYDELIN GUADALUPE", "aula": "AULA 11"}, {"folio": "14232460", "nombre": "ORTIZ SANCHEZ FAUSTO PATRICIO", "aula": "AULA 11"}, {"folio": "14231958", "nombre": "ORTIZ SICAIROS ANGELA NICOLE", "aula": "AULA 11"}, {"folio": "14231846", "nombre": "OSORIO BARRON NATALY SCARLETH", "aula": "AULA 11"}, {"folio": "14232140", "nombre": "OSUNA RIVERA JILDAP CHARBEL", "aula": "AULA 11"}, {"folio": "14232023", "nombre": "OSUNA SICAIROS CITLALY YAMILETH", "aula": "AULA 11"}, {"folio": "14231859", "nombre": "OSUNA VALERA HELLEN VALERIA", "aula": "AULA 11"}, {"folio": "14231836", "nombre": "OTAMENDI SICAIROS ANGEL EDUARDO", "aula": "AULA 11"}, {"folio": "14232326", "nombre": "PACHECO SANCHEZ ALEXIA NICOLE", "aula": "AULA 11"}, {"folio": "14232204", "nombre": "PADILLA AISPURO MANUEL TADEO", "aula": "AULA 11"}, {"folio": "14231878", "nombre": "PAEZ RODRIGUEZ EDMUND ALEXANDER", "aula": "AULA 11"}, {"folio": "14232038", "nombre": "PANTOJA SICAIROS RICARDO", "aula": "AULA 11"}, {"folio": "14231805", "nombre": "PARRA ACEVES ANGEL JAVIER", "aula": "AULA 11"}, {"folio": "14232284", "nombre": "PARRA GARCIA JESUS EMILIANO", "aula": "AULA 11"}, {"folio": "14231860", "nombre": "PARRA SALAZAR JOSE MANUEL", "aula": "AULA 11"}, {"folio": "14231694", "nombre": "PARRA SANZ IAN JAZIEL", "aula": "AULA 11"}, {"folio": "14231901", "nombre": "PARTIDA BUSTAMANTE OSHMAR JAVIER", "aula": "AULA 11"}, {"folio": "14231643", "nombre": "PARTIDA CASTRO JOSE GUADALUPE", "aula": "AULA 11"}, {"folio": "14231772", "nombre": "PATRON BERMUDEZ JOAN ALEXIS", "aula": "AULA 11"}, {"folio": "14232399", "nombre": "PAYAN ANGULO DANNA SOFIA", "aula": "AULA 11"}, {"folio": "14232183", "nombre": "PAYAN OLIVAS ROXANA LINETH", "aula": "AULA 11"}, {"folio": "14232347", "nombre": "PEŃA BURGOS ANGELA JOHANA", "aula": "AULA 11"}, {"folio": "14232104", "nombre": "PEŃA FELIX HANNA JASMIN", "aula": "AULA 12"}, {"folio": "14232404", "nombre": "PEŃA FERNANDEZ ALONDRA LIZETH", "aula": "AULA 12"}, {"folio": "14232426", "nombre": "PEŃA LARA ANELY MARIPAZ", "aula": "AULA 12"}, {"folio": "14231881", "nombre": "PEŃA PAEZ JESUS ALEXANDER", "aula": "AULA 12"}, {"folio": "14231818", "nombre": "PEŃA SANDOVAL ABIGAIL", "aula": "AULA 12"}, {"folio": "14232230", "nombre": "PEREZ AGUILAR DAVID ENRIQUE", "aula": "AULA 12"}, {"folio": "14232447", "nombre": "PEREZ ALMODOVAR KIMBERLY ESCARLETT", "aula": "AULA 12"}, {"folio": "14232015", "nombre": "PEREZ ESCALANTE MIA CAMILA", "aula": "AULA 12"}, {"folio": "14232437", "nombre": "PEREZ ESTRADA JESUS ENDRIG", "aula": "AULA 12"}, {"folio": "14231762", "nombre": "PEREZ LUGO EMILY YULENIE", "aula": "AULA 12"}, {"folio": "14232179", "nombre": "PEREZ MONTOYA FRANCISCO DAVID", "aula": "AULA 12"}, {"folio": "14232017", "nombre": "PEREZ OLIVAS ANGEL GABRIEL", "aula": "AULA 12"}, {"folio": "14232253", "nombre": "PEREZ PARRA ZULEYKA SCARLETH", "aula": "AULA 12"}, {"folio": "14232494", "nombre": "PEREZ PEŃA EDGAR ANTONIO", "aula": "AULA 12"}, {"folio": "14232136", "nombre": "PEREZ PERAZA JESUS RAMON", "aula": "AULA 12"}, {"folio": "14232228", "nombre": "PEREZ SAINZ ITZEL GUADALUPE", "aula": "AULA 12"}, {"folio": "14232132", "nombre": "PEREZ TORRES IAN ALONSO", "aula": "AULA 12"}, {"folio": "14232203", "nombre": "PEREZ URIAS FATIMA THAILY", "aula": "AULA 12"}, {"folio": "14231732", "nombre": "PEREZ VALENZUELA SARA MARISSA", "aula": "AULA 12"}, {"folio": "14231654", "nombre": "PEREZ VAZQUEZ EDEL RODRIGO", "aula": "AULA 12"}, {"folio": "14231696", "nombre": "PICOS PEREZ DANA AIRAM", "aula": "AULA 12"}, {"folio": "14231743", "nombre": "PIMENTEL RIVERA EMILY", "aula": "AULA 12"}, {"folio": "14232131", "nombre": "PINZON PADILLA ALYSSA VANESSA", "aula": "AULA 12"}, {"folio": "14231817", "nombre": "PIZAŃA RODRIGUEZ JUAN ANTONIO", "aula": "AULA 12"}, {"folio": "14232520", "nombre": "PIZARRO MONZON JESUS GUADALUPE", "aula": "AULA 12"}, {"folio": "14231894", "nombre": "PLATA NUŃEZ CAMILA SOFIA", "aula": "AULA 12"}, {"folio": "14231820", "nombre": "PONCE VALDEZ GIOVANNI", "aula": "AULA 12"}, {"folio": "14231664", "nombre": "PORTILLO DORADOR DAVID EZEQUIEL", "aula": "AULA 12"}, {"folio": "14232155", "nombre": "PRADO CANALES ABRIL VALERIA", "aula": "AULA 12"}, {"folio": "14232064", "nombre": "PRADO CANALES DULCE MARIA", "aula": "AULA 12"}, {"folio": "14232039", "nombre": "PRECIADO CAYETANO MARIANA", "aula": "AULA 12"}, {"folio": "14231723", "nombre": "QUEVEDO RAMIREZ LUIS OSCAR", "aula": "AULA 12"}, {"folio": "14232012", "nombre": "QUEVEDO RODRIGUEZ ABRIL ANIRAK", "aula": "AULA 12"}, {"folio": "14232028", "nombre": "QUEVEDO VEGA CARLOS HUMBERTO", "aula": "AULA 12"}, {"folio": "14231745", "nombre": "QUEZADA FELIX ANGEL ALEXANDER", "aula": "AULA 12"}, {"folio": "14231834", "nombre": "QUINTERO BERNAL RODOLFO", "aula": "AULA 12"}, {"folio": "14231685", "nombre": "QUINTERO BURGOS ERICK ALEXANDER", "aula": "AULA 12"}, {"folio": "14231791", "nombre": "QUINTERO CHAVEZ MONTSERRAT", "aula": "AULA 12"}, {"folio": "14232118", "nombre": "QUIŃONEZ GARCIA VALENTINA", "aula": "AULA 12"}, {"folio": "14232489", "nombre": "QUIŃONEZ OSORIO OSSIEL", "aula": "AULA 12"}, {"folio": "14231802", "nombre": "QUIROA NAVARRO RUTH ELIZABETH", "aula": "AULA 12"}, {"folio": "14232195", "nombre": "QUIROZ ESPINOZA NICOLE MONSERRAT", "aula": "AULA 12"}, {"folio": "14231779", "nombre": "QUIROZ MEZA JOSE LUIS", "aula": "AULA 12"}, {"folio": "14232001", "nombre": "QUIROZ PARRA CAMILA MARGARITA", "aula": "AULA 12"}, {"folio": "14232154", "nombre": "RAMIREZ AGUAYO ELIZABETH MICHELLE", "aula": "AULA 12"}, {"folio": "14231700", "nombre": "RAMIREZ AGUAYO WENDI LIZETH", "aula": "AULA 13"}, {"folio": "14231888", "nombre": "RAMIREZ ANGULO JOSE CARLOS", "aula": "AULA 13"}, {"folio": "14232503", "nombre": "RAMIREZ BEJARANO VICTOR DANIEL", "aula": "AULA 13"}, {"folio": "14232080", "nombre": "RAMIREZ HERNANDEZ OSCAR BRAYAN", "aula": "AULA 13"}, {"folio": "14232237", "nombre": "RAMIREZ INZUNZA ARITZYA GUADALUPE", "aula": "AULA 13"}, {"folio": "14232186", "nombre": "RAMIREZ JIMENEZ JAVIER ALFREDO", "aula": "AULA 13"}, {"folio": "14231912", "nombre": "RAMIREZ RODRIGUEZ EMILY JACQUELINNE", "aula": "AULA 13"}, {"folio": "14232066", "nombre": "RAMOS AGUIRRE FERNANDA", "aula": "AULA 13"}, {"folio": "14232133", "nombre": "RAMOS ARAGON EVELIN PAULETH", "aula": "AULA 13"}, {"folio": "14232198", "nombre": "RAMOS AVILES IRMA ALICIA", "aula": "AULA 13"}, {"folio": "14232208", "nombre": "RAMOS BECERRA JHEYSON SCOTT", "aula": "AULA 13"}, {"folio": "14232298", "nombre": "RAMOS GARCIA JUAN ALBERTO", "aula": "AULA 13"}, {"folio": "14231890", "nombre": "RAMOS HERNANDEZ MEREDITH JAQUELINE", "aula": "AULA 13"}, {"folio": "14232311", "nombre": "RAMOS MEZA JESUS GILBERTO", "aula": "AULA 13"}, {"folio": "14231824", "nombre": "RAMOS QUINTERO LILIAN XIMENA", "aula": "AULA 13"}, {"folio": "14232506", "nombre": "RAMOS RAMOS WILLIAMS JOSSIEL", "aula": "AULA 13"}, {"folio": "14232191", "nombre": "REGINO LOPEZ KEIRY KAMILA", "aula": "AULA 13"}, {"folio": "14232250", "nombre": "RENDON MILLAN PATRICIA DANIELA", "aula": "AULA 13"}, {"folio": "14232565", "nombre": "REYES COLADO ISAAC", "aula": "AULA 13"}, {"folio": "14232263", "nombre": "REYES MINA DANIA YARETZI", "aula": "AULA 13"}, {"folio": "14231897", "nombre": "REYES ONTIVEROS JAVIER", "aula": "AULA 13"}, {"folio": "14232573", "nombre": "REYES SALAZAR JESUS MISAEL", "aula": "AULA 13"}, {"folio": "14232257", "nombre": "REYES TORRES JUAN CARLOS", "aula": "AULA 13"}, {"folio": "14231827", "nombre": "REYES VAZQUEZ MARCOS JOEL", "aula": "AULA 13"}, {"folio": "14231884", "nombre": "RIOS BARRAZA MARIA FERNANDA", "aula": "AULA 13"}, {"folio": "14232410", "nombre": "RIOS CAZAREZ CAMILA EDITH", "aula": "AULA 13"}, {"folio": "14231738", "nombre": "RIVERA GONZALEZ ANGELA JOSELYNE", "aula": "AULA 13"}, {"folio": "14231678", "nombre": "RIVERA SALAS AXEL YAHIR", "aula": "AULA 13"}, {"folio": "14231929", "nombre": "RIVERA VARELAS BRITHANY ESVEYDI", "aula": "AULA 13"}, {"folio": "14232053", "nombre": "ROCHA BERNAL DIANA BRISEY", "aula": "AULA 13"}, {"folio": "14232222", "nombre": "ROCHA GOMEZ JOSE CARLOS", "aula": "AULA 13"}, {"folio": "14231904", "nombre": "ROCHIN GALVEZ ANA PAULA", "aula": "AULA 13"}, {"folio": "14231807", "nombre": "ROCHIN SALCIDO GABRIEL", "aula": "AULA 13"}, {"folio": "14232278", "nombre": "RODARTE MADRID DELIA GUADALUPE", "aula": "AULA 13"}, {"folio": "14232119", "nombre": "RODRIGUEZ CABRERA JHOANA JOSSELYNE", "aula": "AULA 13"}, {"folio": "14231930", "nombre": "RODRIGUEZ GIL SEBASTIAN", "aula": "AULA 13"}, {"folio": "14232290", "nombre": "RODRIGUEZ GORDILLO EMILY GUADALUPE", "aula": "AULA 13"}, {"folio": "14232112", "nombre": "RODRIGUEZ HERRERA SAMUEL", "aula": "AULA 13"}, {"folio": "14232240", "nombre": "RODRIGUEZ INZUNZA RENATA", "aula": "AULA 13"}, {"folio": "14232304", "nombre": "RODRIGUEZ JIMENEZ JESUS JOAQUIN", "aula": "AULA 13"}, {"folio": "14232345", "nombre": "RODRIGUEZ LEON JESUS GABRIEL", "aula": "AULA 13"}, {"folio": "14231900", "nombre": "RODRIGUEZ LOBO GAEL ISAAC", "aula": "AULA 13"}, {"folio": "14232391", "nombre": "RODRIGUEZ LOPEZ FRANCISCO XAVIER", "aula": "AULA 13"}, {"folio": "14231724", "nombre": "RODRIGUEZ LOPEZ KALEN EDUARDO", "aula": "AULA 13"}, {"folio": "14232336", "nombre": "RODRIGUEZ LOPEZ OMAR", "aula": "AULA 13"}, {"folio": "14232514", "nombre": "RODRIGUEZ MEDINA BRYAN AXEL", "aula": "AULA 14"}, {"folio": "14232554", "nombre": "RODRIGUEZ PARRA ISAIANA", "aula": "AULA 14"}, {"folio": "14231931", "nombre": "RODRIGUEZ RAMIREZ FRANCISCO YAEL", "aula": "AULA 14"}, {"folio": "14232143", "nombre": "RODRIGUEZ REYES LAURA PAULINA", "aula": "AULA 14"}, {"folio": "14232223", "nombre": "RODRIGUEZ SERRANO KENNETH FRANCISCO", "aula": "AULA 14"}, {"folio": "14232050", "nombre": "RODRIGUEZ TERRAZAS KEVIN DANIEL", "aula": "AULA 14"}, {"folio": "14231873", "nombre": "ROJO HERAS CARLOS ARMANDO", "aula": "AULA 14"}, {"folio": "14231984", "nombre": "ROJO MELENDREZ IVANNA PAOLA", "aula": "AULA 14"}, {"folio": "14231804", "nombre": "ROMAN MEAVE XIMENA YASMIN", "aula": "AULA 14"}, {"folio": "14231731", "nombre": "ROMERO BARRAZA KIMBERLY", "aula": "AULA 14"}, {"folio": "14232147", "nombre": "ROMERO GARCIA RAQUEL ESMERALDA", "aula": "AULA 14"}, {"folio": "14232481", "nombre": "ROMERO OSUNA DENZEL ARMANDO", "aula": "AULA 14"}, {"folio": "14232214", "nombre": "ROMERO ROCHA JOSE EDUARDO", "aula": "AULA 14"}, {"folio": "14231875", "nombre": "ROMERO SALAZAR ERICK DAVID", "aula": "AULA 14"}, {"folio": "14232421", "nombre": "ROMERO SOTO NATASHA", "aula": "AULA 14"}, {"folio": "14232120", "nombre": "ROMO PARRA ABRAHAM CALEB", "aula": "AULA 14"}, {"folio": "14232339", "nombre": "ROSAS CERVANTES JOSE EMILIO", "aula": "AULA 14"}, {"folio": "14232324", "nombre": "RUBIO ZAMORA OCTAVIO GUADALUPE", "aula": "AULA 14"}, {"folio": "14232353", "nombre": "RUELAS VILLEGAS GISELLE NOEMI", "aula": "AULA 14"}, {"folio": "14231868", "nombre": "RUIZ PRIETO CESAR", "aula": "AULA 14"}, {"folio": "14232166", "nombre": "RUIZ RAMIREZ MARIA AZUCENA", "aula": "AULA 14"}, {"folio": "14232018", "nombre": "SAAVEDRA QUEVEDO ASHLEY VALERIA", "aula": "AULA 14"}, {"folio": "14232449", "nombre": "SAINZ ECHEVARRIA RENATA", "aula": "AULA 14"}, {"folio": "14231942", "nombre": "SALAS GONZALEZ DREYAN KAREMY", "aula": "AULA 14"}, {"folio": "14231922", "nombre": "SALAS PIMENTEL JESUS GAVINO", "aula": "AULA 14"}, {"folio": "14231902", "nombre": "SALAZAR ARAUJO MADELEYN YURIDIA", "aula": "AULA 14"}, {"folio": "14231726", "nombre": "SALAZAR CABRERA KAROL MARIBEL", "aula": "AULA 14"}, {"folio": "14232309", "nombre": "SALAZAR MARTINEZ MANUEL TADEO", "aula": "AULA 14"}, {"folio": "14232086", "nombre": "SALAZAR PLANTILLAS MAIRYN ALONDRA", "aula": "AULA 14"}, {"folio": "14232276", "nombre": "SALAZAR RODRIGUEZ JORGE DE JESUS", "aula": "AULA 14"}, {"folio": "14231702", "nombre": "SALAZAR SANTOS LIZETH JIMENA", "aula": "AULA 14"}, {"folio": "14231863", "nombre": "SALCEDO RAMIREZ MARIA SHARLENNE", "aula": "AULA 14"}, {"folio": "14232128", "nombre": "SALOMON ARELLANES MIA LEONELA", "aula": "AULA 14"}, {"folio": "14232438", "nombre": "SALOMON FELIX HANNIA THAILIE", "aula": "AULA 14"}, {"folio": "14231755", "nombre": "SALOMON MILLAN JESUS FERNANDO", "aula": "AULA 14"}, {"folio": "14232114", "nombre": "SANCHEZ ACEVES MITZY LIZZETTE", "aula": "AULA 14"}, {"folio": "14231915", "nombre": "SANCHEZ AMADOR NICOLE DAYANA", "aula": "AULA 14"}, {"folio": "14231768", "nombre": "SANCHEZ ANGULO JESUS RAFAEL", "aula": "AULA 14"}, {"folio": "14231957", "nombre": "SANCHEZ BARRAZA KISLEV NAHOMY", "aula": "AULA 14"}, {"folio": "14232443", "nombre": "SANCHEZ CORONA DAMARIS XIMENA", "aula": "AULA 14"}, {"folio": "14231851", "nombre": "SANCHEZ GASTELUM ARATH ANTONIO", "aula": "AULA 14"}, {"folio": "14231736", "nombre": "SANCHEZ MARTINEZ OMAR DANIEL", "aula": "AULA 14"}, {"folio": "14231826", "nombre": "SANCHEZ OCHOA JESUS JAXEEL", "aula": "AULA 14"}, {"folio": "14231816", "nombre": "SANCHEZ PULIDO ISRAEL GUADALUPE", "aula": "AULA 14"}, {"folio": "14232370", "nombre": "SANCHEZ QUINTERO MARIA THAILY", "aula": "AULA 14"}, {"folio": "14231844", "nombre": "SANCHEZ ROJAS SAMANTHA ISABELLA", "aula": "AULA 15"}, {"folio": "14231977", "nombre": "SANCHEZ SANCHEZ OSCAR SAID", "aula": "AULA 15"}, {"folio": "14231703", "nombre": "SANCHEZ SILVAS ABIMAEL", "aula": "AULA 15"}, {"folio": "14232319", "nombre": "SANCHEZ TIRADO JUAN FRANCISCO", "aula": "AULA 15"}, {"folio": "14231761", "nombre": "SANCHEZ TORRES LEIDY SOFIA", "aula": "AULA 15"}, {"folio": "14232381", "nombre": "SANCHEZ URBINA HEIDY ELISA", "aula": "AULA 15"}, {"folio": "14232058", "nombre": "SANCHEZ VEGA JESUS LEONARDO", "aula": "AULA 15"}, {"folio": "14232411", "nombre": "SANCHEZ VEGA VALERIA", "aula": "AULA 15"}, {"folio": "14232440", "nombre": "SANDOVAL BARRON JONATHAN ALEXIS", "aula": "AULA 15"}, {"folio": "14232108", "nombre": "SANDOVAL CAZARES SOFIA", "aula": "AULA 15"}, {"folio": "14232300", "nombre": "SANDOVAL DORANTES NESTOR MARTIN", "aula": "AULA 15"}, {"folio": "14231710", "nombre": "SANTIAGO LOPEZ DIANA ELIZABETH", "aula": "AULA 15"}, {"folio": "14231787", "nombre": "SANTIAGO VIZCARRA JACIEL ERNESTO", "aula": "AULA 15"}, {"folio": "14231840", "nombre": "SANTILLANES BORBON SEBASTIAN", "aula": "AULA 15"}, {"folio": "14232209", "nombre": "SARABIA MORENO BRIAN YANDEL", "aula": "AULA 15"}, {"folio": "14231866", "nombre": "SARABIA SAUCEDA VANIA JIDHARA", "aula": "AULA 15"}, {"folio": "14232486", "nombre": "SAUCEDA ARMENTA BRANDON ANTONIO", "aula": "AULA 15"}, {"folio": "14231641", "nombre": "SAUCEDA ORTEGA YESHUA EMMANUEL", "aula": "AULA 15"}, {"folio": "14232286", "nombre": "SERRANO HERNANDEZ JESUS GUADALUPE", "aula": "AULA 15"}, {"folio": "14231669", "nombre": "SERRANO JAUREGUI EDIEL ANTONIO", "aula": "AULA 15"}, {"folio": "14232388", "nombre": "SERRANO SANCHEZ MIGUEL ALEXANDER", "aula": "AULA 15"}, {"folio": "14231963", "nombre": "SERVIN PEREZ EVELYN ARACELY", "aula": "AULA 15"}, {"folio": "14232067", "nombre": "SILVA BERNAL CARMEN IVANNA", "aula": "AULA 15"}, {"folio": "14232163", "nombre": "SILVA CARRILLO SALVADOR ALEXANDER", "aula": "AULA 15"}, {"folio": "14231959", "nombre": "SILVAS MURILLO GILBERTO", "aula": "AULA 15"}, {"folio": "14231976", "nombre": "SOBERANES NERY IVAN ALEXIS", "aula": "AULA 15"}, {"folio": "14232054", "nombre": "SOBERANES SANCHEZ ANGEL SANTIAGO", "aula": "AULA 15"}, {"folio": "14231855", "nombre": "SOTO ENCINES ANGEL DANIEL", "aula": "AULA 15"}, {"folio": "14231773", "nombre": "SOTO MORA KITZYA AMISADAI", "aula": "AULA 15"}, {"folio": "14232092", "nombre": "SOTO PARRA LUIS ALEJANDRO", "aula": "AULA 15"}, {"folio": "14232072", "nombre": "SOTO SANZ NICOLE GUADALUPE", "aula": "AULA 15"}, {"folio": "14232150", "nombre": "SOTO VARGAS GEMMA PRISCILA", "aula": "AULA 15"}, {"folio": "14232464", "nombre": "TAFOLLA RUIZ EMMA NATALIA", "aula": "AULA 15"}, {"folio": "14231744", "nombre": "TAMAYO ANDRADE AXEL JAZZIEL", "aula": "AULA 15"}, {"folio": "14232318", "nombre": "TAPIA JUAREZ YOSUE ALONSO", "aula": "AULA 15"}, {"folio": "14231944", "nombre": "TEJEDA ESCALANTE JAIRO ALEXANDER", "aula": "AULA 15"}, {"folio": "14231661", "nombre": "TEJEDA SANDOVAL BRIAN ERNESTO", "aula": "AULA 15"}, {"folio": "14231896", "nombre": "TEODORO MARTINEZ MARLENY NORELI", "aula": "AULA 15"}, {"folio": "14232553", "nombre": "TORRES AGUIAR JONATHAN ALEJANDRO", "aula": "AULA 15"}, {"folio": "14231742", "nombre": "TORRES CHAPARRO MIGUEL ANGEL", "aula": "AULA 15"}, {"folio": "14231810", "nombre": "TORRES ESEBERRE JESUS MAHALY", "aula": "AULA 15"}, {"folio": "14232566", "nombre": "TORRES GARCIA EDER AMADEO", "aula": "AULA 15"}, {"folio": "14232189", "nombre": "TORRES MANJARREZ EMILIO ALEXANDER", "aula": "AULA 15"}, {"folio": "14231948", "nombre": "TORRES NORIEGA KIMAIRY", "aula": "AULA 15"}, {"folio": "14231932", "nombre": "TORRES TAPIA SAMILY SHYRLEI", "aula": "AULA 15"}, {"folio": "14232521", "nombre": "TORRES ZAZUETA JULIO FERNANDO", "aula": "AULA 16"}, {"folio": "14231842", "nombre": "TOSTADO MANJARREZ GRECIA CAMILA", "aula": "AULA 16"}, {"folio": "14232446", "nombre": "TRISTAN ANGULO DANTE EZEQUIEL", "aula": "AULA 16"}, {"folio": "14232363", "nombre": "TRUJILLO GODOY CAMILA", "aula": "AULA 16"}, {"folio": "14232335", "nombre": "TRUJILLO REYES ELIA KARELY", "aula": "AULA 16"}, {"folio": "14231665", "nombre": "URIARTE GUERRERO LEONARDO ISRAEL", "aula": "AULA 16"}, {"folio": "14232384", "nombre": "URIARTE HERAS MARIA FERNANDA", "aula": "AULA 16"}, {"folio": "14231663", "nombre": "URIAS JACOBO CYNTHIA", "aula": "AULA 16"}, {"folio": "14232307", "nombre": "URIAS MORENO ULISES", "aula": "AULA 16"}, {"folio": "14232394", "nombre": "URISTA TORRES KATHERINE ELIZABETH", "aula": "AULA 16"}, {"folio": "14232501", "nombre": "URQUIDEZ VALENCIA DIANALI ANGELINE", "aula": "AULA 16"}, {"folio": "14232382", "nombre": "URREA LOPEZ ALEXANDRA YAMILETH", "aula": "AULA 16"}, {"folio": "14232302", "nombre": "URREA VALDIVIA EMILY MAILYN", "aula": "AULA 16"}, {"folio": "14231980", "nombre": "VALDES OCHOA NAHOMI ITZAYANA", "aula": "AULA 16"}, {"folio": "14232233", "nombre": "VALDEZ GONZALEZ LUIS SANTIAGO", "aula": "AULA 16"}, {"folio": "14232034", "nombre": "VALDEZ LIRA JOSE EMILIO", "aula": "AULA 16"}, {"folio": "14232177", "nombre": "VALDEZ LOPEZ JEIMY NICOLE", "aula": "AULA 16"}, {"folio": "14232333", "nombre": "VALDEZ MATA ANA LUCIA", "aula": "AULA 16"}, {"folio": "14232197", "nombre": "VALDIVIA AGUIRRE ANA GUADALUPE", "aula": "AULA 16"}, {"folio": "14232436", "nombre": "VALENZUELA ESCOBEDO CAMILA", "aula": "AULA 16"}, {"folio": "14231675", "nombre": "VALENZUELA FELIX IDELIA", "aula": "AULA 16"}, {"folio": "14232397", "nombre": "VALENZUELA FLORES REY LEOBARDO", "aula": "AULA 16"}, {"folio": "14232403", "nombre": "VALENZUELA GASTELUM DANIEL", "aula": "AULA 16"}, {"folio": "14232342", "nombre": "VALENZUELA GOMEZ LUNA ISABEL", "aula": "AULA 16"}, {"folio": "14232238", "nombre": "VALENZUELA GONZALEZ EVELIN VALENTINA", "aula": "AULA 16"}, {"folio": "14231895", "nombre": "VALENZUELA HERNANDEZ HECTOR ABEL", "aula": "AULA 16"}, {"folio": "14232525", "nombre": "VALENZUELA MACIAS ANDRES", "aula": "AULA 16"}, {"folio": "14232061", "nombre": "VALENZUELA SANCHEZ MARISOL", "aula": "AULA 16"}, {"folio": "14231676", "nombre": "VALENZUELA VALDEZ ANALY", "aula": "AULA 16"}, {"folio": "14232224", "nombre": "VALLE OSUNA KITZIA VIANEY", "aula": "AULA 16"}, {"folio": "14231770", "nombre": "VALLE RANGEL DIEGO BLADIMIR", "aula": "AULA 16"}, {"folio": "14232077", "nombre": "VARGAS FIERRO PRISCILA MICHELLE", "aula": "AULA 16"}, {"folio": "14231753", "nombre": "VAZQUEZ CASTRO OSCAR GILBERTO", "aula": "AULA 16"}, {"folio": "14231991", "nombre": "VEGA GAMEZ ANGEL EMILIO", "aula": "AULA 16"}, {"folio": "14232478", "nombre": "VEGA GUTIERREZ DAYANA CLARISA", "aula": "AULA 16"}, {"folio": "14232512", "nombre": "VEGA MEDINA ALEJANDRA YAMILETH", "aula": "AULA 16"}, {"folio": "14231927", "nombre": "VEGA QUINTERO MANUEL ISAI", "aula": "AULA 16"}, {"folio": "14231833", "nombre": "VEJAR MARTINEZ ALEXANDRA", "aula": "AULA 16"}, {"folio": "14231854", "nombre": "VELARDE MARQUEZ HELLEN ILIANA", "aula": "AULA 16"}, {"folio": "14231695", "nombre": "VELARDE OLIVAS MYA SHERLIN", "aula": "AULA 16"}, {"folio": "14232400", "nombre": "VELARDE TABOADA DIANA KRYSTEL", "aula": "AULA 16"}, {"folio": "14231924", "nombre": "VELAZQUEZ BARRAZA JESUS SERGIO", "aula": "AULA 16"}, {"folio": "14231889", "nombre": "VELAZQUEZ CORRALES DANNA JUDITH", "aula": "AULA 16"}, {"folio": "14231785", "nombre": "VELAZQUEZ RODRIGUEZ ISABELLA", "aula": "AULA 16"}, {"folio": "14231655", "nombre": "VERDUGO BELTRAN EMILIANO", "aula": "AULA 16"}, {"folio": "14232192", "nombre": "VERDUGO DIAZ FRANCISCO JAVIER", "aula": "AULA 17"}, {"folio": "14232142", "nombre": "VERDUGO GARCIA CAMILA", "aula": "AULA 17"}, {"folio": "14232348", "nombre": "VERDUGO MILLAN IVAN ALDAIR", "aula": "AULA 17"}, {"folio": "14231754", "nombre": "VERDUGO RETANA ANGEL ARMANDO", "aula": "AULA 17"}, {"folio": "14232093", "nombre": "VILLA ESPINOZA OSCAR ARMANDO", "aula": "AULA 17"}, {"folio": "14231903", "nombre": "VILLA ONTIVEROS JOSE JULIAN", "aula": "AULA 17"}, {"folio": "14232462", "nombre": "VILLA RAMIREZ LUIS ALEXANDER", "aula": "AULA 17"}, {"folio": "14231823", "nombre": "VILLA REATIGA MARGARITA", "aula": "AULA 17"}, {"folio": "14232261", "nombre": "VIZCARRA SANCHEZ JOSE MIGUEL", "aula": "AULA 17"}, {"folio": "14231874", "nombre": "WONG URREA RODRIGO DAVID", "aula": "AULA 17"}, {"folio": "14231646", "nombre": "YAŃEZ AMARILLAS VALERIA", "aula": "AULA 17"}, {"folio": "14232542", "nombre": "ZAMBADA ORTIZ JETZY ESMERALDA", "aula": "AULA 17"}, {"folio": "14232145", "nombre": "ZAMORA BELTRAN MARCO ANTONIO", "aula": "AULA 17"}, {"folio": "14232508", "nombre": "ZAMORA GARCIA CARLOS EMANUEL", "aula": "AULA 17"}, {"folio": "14232235", "nombre": "ZAMORA SOBAMPO KITZIA ESMERALDA", "aula": "AULA 17"}, {"folio": "14232396", "nombre": "ZAMUDIO ARCE MARIA ESMERALDA", "aula": "AULA 17"}, {"folio": "14232206", "nombre": "ZATARAIN RUBIO RICARDO LENIN", "aula": "AULA 17"}, {"folio": "14231945", "nombre": "ZAVALA COTA CARLOS IVAN", "aula": "AULA 17"}, {"folio": "14232205", "nombre": "ZAVALA ESPINOZA ANGEL IVAN", "aula": "AULA 17"}, {"folio": "14231658", "nombre": "ZAZUETA ZAVALA ERICK ALEXANDER", "aula": "AULA 17"}, {"folio": "14231776", "nombre": "ZEPEDA ORTIZ ALEXANDER", "aula": "AULA 17"}, {"folio": "14232030", "nombre": "ZETINA OCHOA LAURA MARISOL", "aula": "AULA 17"}, {"folio": "14232041", "nombre": "ZUŃIGA ESPITIA CAROLINA MONSERRAT", "aula": "AULA 17"}, {"folio": "14232152", "nombre": "ZUŃIGA FLORES JOSE ANTONIO", "aula": "AULA 17"}, {"folio": "14231725", "nombre": "AQUINO TORRES MARIANA INDAJANI", "aula": "AULA 17"}, {"folio": "14232541", "nombre": "BECERRA MARTOS LYA ANIRET", "aula": "AULA 17"}, {"folio": "14232246", "nombre": "BELTRAN BELTRAN GUSTAVO TADEO", "aula": "AULA 17"}, {"folio": "14232365", "nombre": "CELIS RIVERA JORLEY", "aula": "AULA 17"}, {"folio": "14232470", "nombre": "ESPINOZA BUSTAMANTE RAUL ANTONIO", "aula": "AULA 17"}, {"folio": "14232182", "nombre": "HUERTA ACOSTA GAEL ALEXANDER", "aula": "AULA 17"}, {"folio": "14232106", "nombre": "JUAREZ VALDEZ JOSE CARLOS", "aula": "AULA 17"}, {"folio": "14231953", "nombre": "MENDOZA BELTRAN CARLA AIRAM", "aula": "AULA 17"}, {"folio": "14232113", "nombre": "MORENO RODRIGUEZ ELIAS ROBERTO", "aula": "AULA 17"}, {"folio": "14232105", "nombre": "PACHECO INZUNZA OSCAR EDUARDO", "aula": "AULA 17"}, {"folio": "14232008", "nombre": "PADILLA INZUNZA JOSE ADAN", "aula": "AULA 17"}, {"folio": "14232168", "nombre": "ROMAN VALENZUELA LINDA BERENICE", "aula": "AULA 17"}, {"folio": "14232259", "nombre": "ESPINOZA PARRA CARLOS MANUEL", "aula": "AULA 17"}, {"folio": "14231680", "nombre": "SOTO CHUCUAN KIANA GISELLE", "aula": "AULA 17"}, {"folio": "14231966", "nombre": "VARGAS MAGAŃA SANTIAGO", "aula": "AULA 17"}, {"folio": "14232420", "nombre": "ARANGURE RAMOS SAID ALBERTO", "aula": "AULA 17"}, {"folio": "14232569", "nombre": "BERNAL CAMACHO DIANA PAOLA", "aula": "AULA 17"}, {"folio": "14232057", "nombre": "HERNANDEZ PAREDES YAMILETH", "aula": "AULA 17"}, {"folio": "14232453", "nombre": "LUNA HIGUERA CRISTOPHER", "aula": "AULA 17"}, {"folio": "14232201", "nombre": "MELENDREZ BERNAL ARTURO ALFREDO", "aula": "AULA 17"}, {"folio": "14232282", "nombre": "NAFARRATE PEREZ ARATH ISAAC", "aula": "AULA 17"}, {"folio": "14232042", "nombre": "OJEDA FELIX MELISSA JOSCELYN", "aula": "AULA 18"}, {"folio": "14232295", "nombre": "PULIDO LARRETA REYNA JOSELINE", "aula": "AULA 18"}, {"folio": "14231752", "nombre": "RAMOS COVARRUBIAS CATERIN ANAHI", "aula": "AULA 18"}, {"folio": "14232476", "nombre": "RUIZ AVALOS LEIDY JOCELYNE", "aula": "AULA 18"}, {"folio": "14232265", "nombre": "RUIZ RAMIREZ TANIA YURIDIA", "aula": "AULA 18"}, {"folio": "14231870", "nombre": "SANCHEZ FERNANDEZ ALEXIS ALI", "aula": "AULA 18"}, {"folio": "14232258", "nombre": "SERRANO GARCIA IRAN ALBERTO", "aula": "AULA 18"}, {"folio": "14232016", "nombre": "URETA DURAN VALERIA", "aula": "AULA 18"}, {"folio": "14232407", "nombre": "URIAS RIOS ALEXA VALENTINA", "aula": "AULA 18"}, {"folio": "14232377", "nombre": "URIAS RIOS YEIMY ALEXANDRA", "aula": "AULA 18"}, {"folio": "14231872", "nombre": "VALENZUELA OCHOA DIEGO ALONSO", "aula": "AULA 18"}, {"folio": "14232334", "nombre": "VEGA CALLEROS JESUS GERARDO", "aula": "AULA 18"}, {"folio": "14231692", "nombre": "ANGULO RIVERA BRIANA ITZEL", "aula": "AULA 18"}, {"folio": "14232510", "nombre": "AVILEZ AVENDAŃO MARIANA VALENTINA", "aula": "AULA 18"}, {"folio": "14232398", "nombre": "CASTAŃEDA ROCHIN DOMINIC JOHANA", "aula": "AULA 18"}, {"folio": "14232031", "nombre": "DELGADO HERNANDEZ JOSE HUMBERTO", "aula": "AULA 18"}, {"folio": "14232262", "nombre": "FAJARDO ANGULO DISNEY DABRALI", "aula": "AULA 18"}, {"folio": "14231821", "nombre": "FLORES JUAREZ CAMILA", "aula": "AULA 18"}, {"folio": "14232091", "nombre": "GALAVIZ AGUIRRE MARLEN", "aula": "AULA 18"}, {"folio": "14232406", "nombre": "GONZALEZ BUENO RUTH SARAHI", "aula": "AULA 18"}, {"folio": "14232452", "nombre": "LAGARDA LOPEZ GABRIEL BENJAMIN", "aula": "AULA 18"}, {"folio": "14232368", "nombre": "LIZARRAGA LIZARRAGA CRISTELL YAQUELIN", "aula": "AULA 18"}, {"folio": "14232557", "nombre": "MARTINEZ RAMIREZ ALLISON PAMELA", "aula": "AULA 18"}, {"folio": "14232049", "nombre": "MEZA AGUILERA HILDA ALEJANDRA", "aula": "AULA 18"}, {"folio": "14231774", "nombre": "PIŃA ROBLES LUIS GABRIEL", "aula": "AULA 18"}, {"folio": "14232215", "nombre": "VALENZUELA GARCIA LUIS ANGEL", "aula": "AULA 18"}, {"folio": "14232492", "nombre": "BOLADO MEZA OSMARA PATRICIA", "aula": "AULA 18"}, {"folio": "14232457", "nombre": "GOMEZ LOPEZ AIDYN JHOANA", "aula": "AULA 18"}, {"folio": "14232509", "nombre": "MONCADA COTA DOMINIC MARIONI", "aula": "AULA 18"}, {"folio": "14232328", "nombre": "SANTIYAN SOLANO YANNELI ROSALINE", "aula": "AULA 18"}, {"folio": "14232218", "nombre": "VILLEGAS CABRERA CARLOS JHASSEF", "aula": "AULA 18"}, {"folio": "14231803", "nombre": "ALVAREZ LEON JESUS GABRIEL", "aula": "AULA 18"}, {"folio": "14232445", "nombre": "VAAL QUEZADA JESUS DANIEL", "aula": "AULA 18"}, {"folio": "14232414", "nombre": "ROCHIN ELIZALDE XIMENA GISELL", "aula": "AULA 18"}, {"folio": "14232539", "nombre": "GARAY ACOSTA SHERLIN YAMILETH", "aula": "AULA 18"}, {"folio": "14232540", "nombre": "LEGARRA SANCHEZ LUIS GAEL", "aula": "AULA 18"}, {"folio": "14232427", "nombre": "GUZMAN MARTINEZ IVAN GUADALUPE", "aula": "AULA 18"}, {"folio": "14232069", "nombre": "LOPEZ QUINTERO CUAUHTEMOC EMILIANO", "aula": "AULA 18"}, {"folio": "14231916", "nombre": "MILLAN ZAZUETA VICTOR JAZZIEL", "aula": "AULA 18"}, {"folio": "14232477", "nombre": "RAMIREZ ROSAS KARIME", "aula": "AULA 18"}, {"folio": "14231737", "nombre": "SOLANO GURROLA YULIETT ROSALY", "aula": "AULA 18"}, {"folio": "14232173", "nombre": "CEPEDA MAGDALENO AURELIA MONSERRAT", "aula": "AULA 18"}, {"folio": "14231740", "nombre": "QUINTERO LOPEZ WILIAM", "aula": "AULA 18"}, {"folio": "14232249", "nombre": "RIVERA RIVERA DANNA VALERIA", "aula": "AULA 18"}, {"folio": "14232383", "nombre": "TORRES RAMIREZ LUIS FERNANDO", "aula": "AULA 18"}, {"folio": "14231800", "nombre": "INZUNZA PEREZ ANGELES GUADALUPE", "aula": "AULA 19"}, {"folio": "14232094", "nombre": "OROZCO PEREZ JHONNATAN IRAN", "aula": "AULA 19"}, {"folio": "14231852", "nombre": "DIARTE LOPEZ YARETZY DANIELA", "aula": "AULA 19"}, {"folio": "14232482", "nombre": "HERRERA ACOSTA ANGELA ESTEFANIA", "aula": "AULA 19"}, {"folio": "14232474", "nombre": "BELTRAN MARTINEZ FRANCISCO HERIBERTO", "aula": "AULA 19"}, {"folio": "14231918", "nombre": "GARCIA HERAS ANA KAREN", "aula": "AULA 19"}, {"folio": "14232026", "nombre": "LOPEZ BUENDIA AMERICA GISSEL", "aula": "AULA 19"}, {"folio": "14232578", "nombre": "MASCAREŃO SANCHEZ DEYA KAMILA", "aula": "AULA 19"}, {"folio": "14231949", "nombre": "MILLAN LEON HELLEN MILET", "aula": "AULA 19"}, {"folio": "14232491", "nombre": "MORONES RUBIO JAZMIN YAQUELIN", "aula": "AULA 19"}, {"folio": "14231835", "nombre": "SANCHEZ LARA MARTHA CRISELL", "aula": "AULA 19"}, {"folio": "14231947", "nombre": "VALDEZ LABRADA VERELYN", "aula": "AULA 19"}, {"folio": "14231781", "nombre": "OSUNA INZUNZA AOLANIS ELIZABETH", "aula": "AULA 19"}, {"folio": "14232433", "nombre": "QUINTERO MANRIQUEZ PERLA LIZBETH", "aula": "AULA 19"}, {"folio": "14232425", "nombre": "ZAMUDIO REYES KITZYA YAMILET", "aula": "AULA 19"}, {"folio": "14231974", "nombre": "HIGUERA MARTINEZ JULIO CESAR", "aula": "AULA 19"}, {"folio": "14232498", "nombre": "NEVAREZ GARCIA EDGAR ISMAEL", "aula": "AULA 19"}, {"folio": "14232559", "nombre": "QUIROZ FAJARDO DAFNE ELIZABETH", "aula": "AULA 19"}, {"folio": "14231765", "nombre": "ROCHA TORRES HEIMY YURITZIA", "aula": "AULA 19"}, {"folio": "14232562", "nombre": "AHUMADA CASTRO JUAN PABLO", "aula": "AULA 19"}, {"folio": "14232439", "nombre": "PALAZUELOS OCHOA ERIK RAUL", "aula": "AULA 19"}, {"folio": "14232463", "nombre": "LEYVA RUBIO DIEGO ADRIAN", "aula": "AULA 19"}, {"folio": "14232305", "nombre": "MORALES SALAZAR JUAN FRANCISCO DANIEL", "aula": "AULA 19"}, {"folio": "14232534", "nombre": "PEREZ ROMERO JOSE ALEJANDRO", "aula": "AULA 19"}, {"folio": "14232385", "nombre": "CASTAŃOS GARCIA NATALIA", "aula": "AULA 19"}, {"folio": "14232513", "nombre": "PARRA SANCHEZ OSCAR GIOVANNI", "aula": "AULA 19"}, {"folio": "14232351", "nombre": "VILLAVERDE CABANILLAS PEDRO DE JESUS", "aula": "AULA 19"}, {"folio": "14232444", "nombre": "HERRERA CRUZ CARLOS HIRAM", "aula": "AULA 19"}, {"folio": "14232095", "nombre": "ORTIZ LOPEZ IVANA ANGELIN", "aula": "AULA 19"}, {"folio": "14231748", "nombre": "SILVA ARAMBURO KYARA LIZBETH", "aula": "AULA 19"}, {"folio": "14232070", "nombre": "BORQUEZ CAMACHO ERICK ALEXANDER", "aula": "AULA 19"}, {"folio": "14231857", "nombre": "DE LA ROCHA CHAIDEZ DAYANA ELIZABETH", "aula": "AULA 19"}, {"folio": "14232545", "nombre": "AGUILAR TORRES JULIAN ALBERTO", "aula": "AULA 19"}, {"folio": "14232499", "nombre": "ESTRADA AMARAL CARLOS EDUARDO", "aula": "AULA 19"}, {"folio": "14231693", "nombre": "HAROS COVARRUBIAS SHERLIN VALENTINA", "aula": "AULA 19"}, {"folio": "14232522", "nombre": "LEON JIMENEZ ADARA JAZMIN", "aula": "AULA 19"}, {"folio": "14232505", "nombre": "LEYVA ZEPEDA JESUS ARMANDO", "aula": "AULA 19"}, {"folio": "14231796", "nombre": "MARTINEZ TIRADO GEMA DANIELA", "aula": "AULA 19"}, {"folio": "14232157", "nombre": "OSUNA FELIX CHRISTIAN SAID", "aula": "AULA 19"}, {"folio": "14232273", "nombre": "QUIROA ARMENTA JULIO ARTURO", "aula": "AULA 19"}, {"folio": "14232546", "nombre": "ROMERO TORRES JESUS GUADALUPE", "aula": "AULA 19"}, {"folio": "14232535", "nombre": "VELARDE CHAIDES MARIO ALBERTO", "aula": "AULA 19"}, {"folio": "14232000", "nombre": "ALVAREZ PAREDES JENNIFER", "aula": "AULA 19"}, {"folio": "14232455", "nombre": "ANGELES LOPEZ MAXIMILIANO", "aula": "AULA 19"}, {"folio": "14232575", "nombre": "ARMENTA GUERRERO PERLA MARIANA", "aula": "AULA 19"}, {"folio": "14232526", "nombre": "ASTORGA PACHECO MARIA EMILETH", "aula": "AULA 20"}, {"folio": "14232480", "nombre": "BOJORQUEZ OCHOA CAMILA", "aula": "AULA 20"}, {"folio": "14232402", "nombre": "CARMONA ARELLANO IAN GERARDO", "aula": "AULA 20"}, {"folio": "14232029", "nombre": "CHAIDEZ QUINTERO DANNA GUADALUPE", "aula": "AULA 20"}, {"folio": "14232009", "nombre": "CORDERO ALVAREZ YURLEY SELENE", "aula": "AULA 20"}, {"folio": "14231812", "nombre": "CORONA SOTO ELI MAGDIEL", "aula": "AULA 20"}, {"folio": "14231829", "nombre": "DURAN MEZA DELAILAH GABRIELA", "aula": "AULA 20"}, {"folio": "14232343", "nombre": "FIGUEROA FLORES ROMINA MICHELLE", "aula": "AULA 20"}, {"folio": "14231882", "nombre": "GUTIERREZ HIGUERA JOSE DAYAN", "aula": "AULA 20"}, {"folio": "14232401", "nombre": "HERRERA CABANILLAS ALEXANDER ISMAEL", "aula": "AULA 20"}, {"folio": "14232043", "nombre": "HERRERA OSUNA JOSE ROBERTO", "aula": "AULA 20"}, {"folio": "14231674", "nombre": "LOAIZA DIAZ SOPHIE", "aula": "AULA 20"}, {"folio": "14232364", "nombre": "LOPEZ FELIX PAOLA ANGELIQUE", "aula": "AULA 20"}, {"folio": "14232538", "nombre": "LOPEZ GARCIA XIMENA ANAHI", "aula": "AULA 20"}, {"folio": "14232550", "nombre": "LOPEZ RAMIREZ YOMIRA GUADALUPE", "aula": "AULA 20"}, {"folio": "14231794", "nombre": "LOPEZ SANDOVAL ROBERTO DANIEL", "aula": "AULA 20"}, {"folio": "14231763", "nombre": "MENDOZA LEON JOSHUA MICHELLE", "aula": "AULA 20"}, {"folio": "14231939", "nombre": "MORELOS CRUZ TYARE GETZEMANI", "aula": "AULA 20"}, {"folio": "14232252", "nombre": "MUŃOZ ELENES AXEL TYRONE", "aula": "AULA 20"}, {"folio": "14232533", "nombre": "PADILLA DIARTE NOEMI GUADALUPE", "aula": "AULA 20"}, {"folio": "14231799", "nombre": "PLATA LERMA KIMBERLY MONCERRATH", "aula": "AULA 20"}, {"folio": "14232571", "nombre": "QUINTERO UZARRAGA JACOBO GUADALUPE", "aula": "AULA 20"}, {"folio": "14232211", "nombre": "RESTO ALMODOVAR YAHIR DANIEL", "aula": "AULA 20"}, {"folio": "14232458", "nombre": "RIOS CAZAREZ JESUS SANTIAGO", "aula": "AULA 20"}, {"folio": "14232488", "nombre": "RIVAS BUENO RODOLFO", "aula": "AULA 20"}, {"folio": "14232530", "nombre": "RIVAS PICOS DAMARIS ALEXIA", "aula": "AULA 20"}, {"folio": "14231925", "nombre": "RIVERA SILVAS NADIA ANGELINA", "aula": "AULA 20"}, {"folio": "14231784", "nombre": "SALAZAR LOPEZ JEURI ALEXANDER", "aula": "AULA 20"}, {"folio": "14232568", "nombre": "SANTANA HUERTA XIMENA GUADALUPE", "aula": "AULA 20"}, {"folio": "14231940", "nombre": "TIRADO HERRERA BRANDON ALBERTO", "aula": "AULA 20"}, {"folio": "14232567", "nombre": "TOSCANO FELIX ANGEL GABRIEL", "aula": "AULA 20"}, {"folio": "14231704", "nombre": "URIAS LOPEZ KIMBERLY ADILENE", "aula": "AULA 20"}, {"folio": "14232380", "nombre": "VEGA SANCHEZ DANIEL ALFREDO", "aula": "AULA 20"}, {"folio": "14232100", "nombre": "VEGA VALENZUELA NAJAVI VALENTINA", "aula": "AULA 20"}, {"folio": "14231683", "nombre": "VEGA VALENZUELA NICOLE", "aula": "AULA 20"}, {"folio": "14231849", "nombre": "VELARDE HERRERA YOLANDA PAOLA", "aula": "AULA 20"}, {"folio": "14231934", "nombre": "VELAZQUEZ LAZCANO MARCOS RAFAEL", "aula": "AULA 20"}, {"folio": "14232516", "nombre": "ZAMORA MELGAR CAMILA GUADALUPE", "aula": "AULA 20"}, {"folio": "14232517", "nombre": "ZAMORA MELGAR KARIME YAMILETH", "aula": "AULA 20"}, {"folio": "14232507", "nombre": "OCHOA MEDINA ARLETH XIMENA", "aula": "AULA 20"}];
+
+// Normalizar texto para búsqueda
+function norm(s) {
+  return s.toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9 ]/g, '')
+    .trim();
+}
+
+const input = document.getElementById('busqueda');
+const clearBtn = document.getElementById('clearBtn');
+const sugerenciasEl = document.getElementById('sugerencias');
+
+// Búsqueda inteligente
+function buscar(nombreForzado) {
+  const q = norm(nombreForzado || input.value);
+  sugerenciasEl.style.display = 'none';
+
+  if (!q || q.length < 2) {
+    document.getElementById('resultado').innerHTML =
+      '<div class="resultado-error"><span class="emoji">⚠️</span><p>Escribe al menos 2 caracteres.</p></div>';
+    return;
+  }
+
+  // Buscar por folio exacto primero
+  let encontrados = ALUMNOS.filter(a => a.folio === q.replace(/\s/g,''));
+
+  // Si no, buscar por nombre
+  if (!encontrados.length) {
+    const palabras = q.split(' ').filter(Boolean);
+    encontrados = ALUMNOS.filter(a => {
+      const n = norm(a.nombre);
+      return palabras.every(p => n.includes(p));
+    });
+  }
+
+  const res = document.getElementById('resultado');
+
+  if (encontrados.length === 1) {
+    const a = encontrados[0];
+    res.innerHTML = `
+      <div class="resultado-ok">
+        <span class="emoji">🎓</span>
+        <p class="nombre-alumno">Aspirante</p>
+        <p class="nombre-completo">${a.nombre}</p>
+        <div class="aula-box">
+          <p class="aula-label">Tu aula asignada es</p>
+          <p class="aula-numero">${a.aula.replace('AULA ', '')}</p>
+          <p style="font-size:0.9rem;opacity:0.8">${a.aula}</p>
+        </div>
+        <p class="folio-box">Folio UAS: ${a.folio}</p>
+      </div>`;
+  } else if (encontrados.length > 1 && encontrados.length <= 8) {
+    // Múltiples resultados — mostrar lista
+    const items = encontrados.map(a =>
+      `<div class="sugerencia-item" onclick="seleccionar('${a.nombre.replace(/'/g,"\\'")}')">
+        <strong>${a.nombre}</strong><br>
+        <span>Folio: ${a.folio} · ${a.aula}</span>
+      </div>`
+    ).join('');
+    res.innerHTML = `
+      <div class="resultado-error">
+        <span class="emoji">👥</span>
+        <p>Encontramos ${encontrados.length} coincidencias.</p>
+        <small>Selecciona tu nombre de la lista:</small>
+      </div>
+      <div class="sugerencias" style="display:block;margin-top:10px">${items}</div>`;
+  } else if (encontrados.length > 8) {
+    res.innerHTML = `
+      <div class="resultado-error">
+        <span class="emoji">🔎</span>
+        <p>Búsqueda muy amplia (${encontrados.length} resultados).</p>
+        <small>Escribe más apellidos o tu folio UAS para precisar.</small>
+      </div>`;
+  } else {
+    res.innerHTML = `
+      <div class="resultado-error">
+        <span class="emoji">❌</span>
+        <p>No encontramos tu nombre en el sistema.</p>
+        <small>Intenta con tus apellidos o tu número de folio UAS.</small>
+      </div>`;
+  }
+}
+
+function seleccionar(nombre) {
+  const alumno = ALUMNOS.find(a => a.nombre === nombre);
+  if (!alumno) return;
+  input.value = alumno.nombre;
+  buscar(alumno.nombre);
+}
+
+function limpiar() {
+  input.value = '';
+  clearBtn.style.display = 'none';
+  sugerenciasEl.style.display = 'none';
+  document.getElementById('resultado').innerHTML = '';
+  input.focus();
+}
+
+// Sugerencias en tiempo real
+input.addEventListener('input', () => {
+  clearBtn.style.display = input.value ? 'block' : 'none';
+  const q = norm(input.value);
+  if (q.length < 2) { sugerenciasEl.style.display = 'none'; return; }
+
+  const palabras = q.split(' ').filter(Boolean);
+  const matches = ALUMNOS.filter(a => {
+    const n = norm(a.nombre);
+    return palabras.every(p => n.includes(p));
+  }).slice(0, 6);
+
+  if (matches.length && matches.length <= 6) {
+    sugerenciasEl.innerHTML = matches.map(a =>
+      `<div class="sugerencia-item" onclick="seleccionar('${a.nombre.replace(/'/g,"\\'")}')">
+        <strong>${a.nombre}</strong><br>
+        <span>Folio: ${a.folio} · ${a.aula}</span>
+      </div>`
+    ).join('');
+    sugerenciasEl.style.display = 'block';
+  } else {
+    sugerenciasEl.style.display = 'none';
+  }
+});
+
+// Enter para buscar
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter') buscar();
+});
+
+// Cerrar sugerencias al clickear fuera
+document.addEventListener('click', e => {
+  if (!e.target.closest('.input-wrap') && !e.target.closest('.sugerencias')) {
+    sugerenciasEl.style.display = 'none';
+  }
+});
+</script>
+</body>
+</html>
